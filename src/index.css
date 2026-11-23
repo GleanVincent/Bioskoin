@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+  --color-vintage-cream: #F5EFE6;
+  --color-soft-beige: #EAE0D5;
+  --color-sand-border: #D5C7B8;
+  --color-vintage-crimson: #A63A33;
+  --color-antique-brass: #C59B27;
+  --color-deep-espresso: #2C221E;
+  --color-muted-taupe: #7A6A60;
+  --color-taupe-hover: #66574F;
+
+  --color-cinema-950: #F5EFE6;
+  --color-cinema-900: #EAE0D5;
+  --color-cinema-800: #E2D7CC;
+  --color-cinema-700: #D5C7B8;
+  --color-blue-accent: #A63A33;
+  --color-blue-accent-soft: #8F302A;
+  --color-gold-400: #C59B27;
+  --color-gold-500: #C59B27;
+  --color-gold-600: #8F6B12;
+  --color-danger-500: #A63A33;
+  --color-success-500: #C59B27;
+
+  --color-white: #F5EFE6;
+  --color-black: #2C221E;
+  --color-slate-50: #FAF7F1;
+  --color-slate-100: #2C221E;
+  --color-slate-200: #4B3B33;
+  --color-slate-300: #2C221E;
+  --color-slate-400: #7A6A60;
+  --color-slate-500: #7A6A60;
+  --color-slate-600: #66574F;
+  --color-slate-700: #D5C7B8;
+  --color-slate-800: #D5C7B8;
+  --color-slate-900: #EAE0D5;
+  --color-slate-950: #2C221E;
+
+  --color-blue-50: #FAF3F0;
+  --color-blue-100: #F3E2DE;
+  --color-blue-200: #E7C4BE;
+  --color-blue-300: #A63A33;
+  --color-blue-400: #922F29;
+  --color-blue-500: #A63A33;
+  --color-blue-600: #8F302A;
+  --color-blue-700: #75251F;
+  --color-blue-800: #5E1C18;
+  --color-blue-900: #441512;
+  --color-blue-950: #2C221E;
+
+  --color-red-200: #E7C4BE;
+  --color-red-300: #A63A33;
+  --color-red-400: #922F29;
+  --color-red-500: #A63A33;
+  --color-red-950: #441512;
+  --color-green-200: #E9D7A7;
+  --color-green-300: #9B781E;
+  --color-green-400: #8F6B12;
+  --color-green-500: #C59B27;
+  --color-green-950: #44340D;
+  --color-amber-100: #F5EBD1;
+  --color-amber-200: #E9D7A7;
+  --color-amber-300: #8F6B12;
+  --color-amber-400: #C59B27;
+  --color-amber-500: #C59B27;
+  --color-amber-950: #44340D;
+  --color-yellow-400: #C59B27;
+  --color-yellow-500: #C59B27;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: #2C221E;
+  background: #F5EFE6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
