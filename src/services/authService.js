@@ -94,7 +94,7 @@ export const updateProfile = async (userId, profile) => {
 }
 
 export const changePassword = async (userId, { currentPassword, newPassword }) => {
-  if (!USE_MOCK) return getResponseData(api.patch('/auth/password', { currentPassword, newPassword }))
+  if (!USE_MOCK) return getResponseData(api.patch('/users/me/password', { currentPassword, newPassword }))
 
   const accounts = readAccounts()
   const index = accounts.findIndex((account) => account.id === userId)

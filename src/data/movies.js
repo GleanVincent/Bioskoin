@@ -11,13 +11,13 @@ const posterPlaceholder = (title, color) => {
 
 export const createMoviePosterPlaceholder = (title) => posterPlaceholder(title, '#A63A33')
 
-const makeMovie = (id, title, genre, durationMinutes, rating, synopsis, color) => ({
+const makeMovie = (id, title, genre, durationMinutes, rating, synopsis, color, posterUrl = posterPlaceholder(title, color)) => ({
   id,
   title,
   genre,
   durationMinutes,
   rating,
-  posterUrl: posterPlaceholder(title, color),
+  posterUrl,
   synopsis,
 })
 
@@ -30,4 +30,5 @@ export const movies = [
   makeMovie('movie-6', 'Hutan Ajaib', ['Fantasi', 'Petualangan'], 101, 'SU', 'Dua saudara menemukan dunia tersembunyi di balik hutan dekat rumah.', '#7A6A60'),
   makeMovie('movie-7', 'Tawa Tengah Malam', ['Komedi', 'Romantis'], 98, '13+', 'Pertemuan tak terduga mengubah rencana hidup seorang komika pemula.', '#2C221E'),
   makeMovie('movie-8', 'Jejak Nusantara', ['Dokumenter', 'Petualangan'], 115, 'SU', 'Perjalanan lintas pulau mengungkap kisah alam dan budaya Indonesia.', '#C59B27'),
+  makeMovie('movie-9', 'Avatar: Fire and Ash', ['Sci-Fi', 'Petualangan'], 197, '13+', 'Jake dan Neytiri menghadapi konflik baru yang mengancam keluarga mereka di Pandora.', '#7A6A60', '/images/Avatar_Fire_and_Ash-film_poster.jpeg'),
 ]
