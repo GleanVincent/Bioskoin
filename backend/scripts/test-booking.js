@@ -8,12 +8,14 @@ import { connectDB } from '../src/config/db.js'
 import Cinema from '../src/models/Cinema.js'
 import Movie from '../src/models/Movie.js'
 import Order from '../src/models/Order.js'
+import Payment from '../src/models/Payment.js'
 import Point from '../src/models/Point.js'
 import Promo from '../src/models/Promo.js'
 import Schedule from '../src/models/Schedule.js'
 import Seat from '../src/models/Seat.js'
 import Studio from '../src/models/Studio.js'
 import User from '../src/models/User.js'
+import { orderPaymentWindowMs } from '../src/services/orderExpiration.js'
 import {
   isBookingOpen,
   isWithinBookingWindow,
@@ -182,8 +184,8 @@ const testConcurrentSeatBooking = async () => {
 
     const address = server.address()
     const baseUrl = `http://127.0.0.1:${address.port}/api`
-    const request = (path, body) => fetch(`${baseUrl}${path}`, {
-      method: 'POST',
+    const request = (path, body, method = 'POST') => fetch(`${baseUrl}${path}`, {
+      method,
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
@@ -277,7 +279,7 @@ const testConcurrentSeatBooking = async () => {
     const paidWithPointsBody = await paidWithPointsResponse.json()
     assert.equal(paidWithPointsResponse.status, 201)
     assert.equal(paidWithPointsBody.data.total, 44000)
-    assert.equal((await User.findById(fixture.user._id)).poin, 4000)
+    assert.equal((await User.findById(fixture.user._id)).poin, 5000)
     const storedSecondSeat = await Seat.findOne({
       schedule: fixture.schedule._id,
       kode: 'A2',
@@ -286,7 +288,7 @@ const testConcurrentSeatBooking = async () => {
     assert.equal(await Point.countDocuments({
       user: fixture.user._id,
       order: paidWithPointsBody.data.id,
-    }), 1)
+    }), 0)
 
     const detailResponse = await fetch(`${baseUrl}/orders/${winningOrder.id}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -295,15 +297,6 @@ const testConcurrentSeatBooking = async () => {
     assert.equal(detailResponse.status, 200)
     assert.equal(detailBody.data.jadwal.film, fixture.movie.judul)
 
-    const finalSeatsResponse = await fetch(
-      `${baseUrl}/schedules/${fixture.schedule._id}/seats`,
-    )
-    const finalSeatsBody = await finalSeatsResponse.json()
-    assert.deepEqual(
-      finalSeatsBody.data.baris[0].kursi.map((seatItem) => seatItem.status),
-      ['terisi', 'terisi'],
-    )
-
     const historyResponse = await fetch(`${baseUrl}/orders/me?status=menunggu_pembayaran`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -311,7 +304,111 @@ const testConcurrentSeatBooking = async () => {
     assert.equal(historyResponse.status, 200)
     assert.equal(historyBody.data.length, 2)
 
-    report('denah kursi, validasi promo, rollback manual, pemakaian poin, dan riwayat')
+    const payResponse = await request(
+      `/orders/${paidWithPointsBody.data.id}/pay`,
+      { metode: 'QRIS_SIMULASI' },
+    )
+    const payBody = await payResponse.json()
+    assert.equal(payResponse.status, 200)
+    assert.equal(payBody.data.payment.jumlah, 44000)
+    assert.equal(payBody.data.order.status, 'dibayar')
+    assert.equal((await User.findById(fixture.user._id)).poin, 4000)
+    assert.equal(await Payment.countDocuments({ order: paidWithPointsBody.data.id }), 1)
+    assert.equal(await Point.countDocuments({
+      user: fixture.user._id,
+      order: paidWithPointsBody.data.id,
+      tipe: 'keluar',
+    }), 1)
+
+    const repeatedPayment = await request(
+      `/orders/${paidWithPointsBody.data.id}/pay`,
+      { metode: 'QRIS_SIMULASI' },
+    )
+    assert.equal(repeatedPayment.status, 409)
+    assert.equal(await Payment.countDocuments({ order: paidWithPointsBody.data.id }), 1)
+
+    const pointsResponse = await fetch(`${baseUrl}/points/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const pointsBody = await pointsResponse.json()
+    assert.equal(pointsResponse.status, 200)
+    assert.equal(pointsBody.data.saldo, 4000)
+    assert.equal(pointsBody.data.riwayat.length, 1)
+
+    await Schedule.updateOne(
+      { _id: fixture.schedule._id },
+      { $set: { mulai: new Date(Date.now() - 1000) } },
+    )
+    const lateCancellation = await request(
+      `/orders/${paidWithPointsBody.data.id}/cancel`,
+      {},
+      'PATCH',
+    )
+    assert.equal(lateCancellation.status, 400)
+    await Schedule.updateOne(
+      { _id: fixture.schedule._id },
+      { $set: { mulai: new Date(Date.now() + 2 * 60 * 60 * 1000) } },
+    )
+
+    const cancelResponse = await request(
+      `/orders/${paidWithPointsBody.data.id}/cancel`,
+      {},
+      'PATCH',
+    )
+    const cancelBody = await cancelResponse.json()
+    assert.equal(cancelResponse.status, 200)
+    assert.equal(cancelBody.data.order.status, 'dibatalkan')
+    assert.equal(cancelBody.data.poinRefund, 22000)
+    assert.equal((await User.findById(fixture.user._id)).poin, 26000)
+    assert.equal(await Point.countDocuments({
+      user: fixture.user._id,
+      order: paidWithPointsBody.data.id,
+      tipe: 'masuk',
+    }), 1)
+
+    const repeatedCancellation = await request(
+      `/orders/${paidWithPointsBody.data.id}/cancel`,
+      {},
+      'PATCH',
+    )
+    assert.equal(repeatedCancellation.status, 409)
+    assert.equal((await User.findById(fixture.user._id)).poin, 26000)
+
+    const heldLayoutResponse = await fetch(
+      `${baseUrl}/schedules/${fixture.schedule._id}/seats`,
+    )
+    const heldLayout = await heldLayoutResponse.json()
+    assert.deepEqual(
+      heldLayout.data.baris[0].kursi.map((seatItem) => seatItem.status),
+      ['terisi', 'tersedia'],
+    )
+
+    const staleCreatedAt = new Date(Date.now() - orderPaymentWindowMs - 1000)
+    await Order.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(winningOrder.id) },
+      { $set: { createdAt: staleCreatedAt } },
+    )
+    assert.equal(
+      (await Order.findById(winningOrder.id)).createdAt.getTime(),
+      staleCreatedAt.getTime(),
+    )
+    const ordersAfterExpiry = await fetch(`${baseUrl}/orders/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    assert.equal(ordersAfterExpiry.status, 200)
+    const expiredOrder = await Order.findById(winningOrder.id)
+    assert.equal(expiredOrder.status, 'kedaluwarsa')
+    assert.equal(
+      (await Seat.findOne({ schedule: fixture.schedule._id, kode: 'A1' })).status,
+      'tersedia',
+    )
+    const expiredPayment = await request(
+      `/orders/${winningOrder.id}/pay`,
+      { metode: 'QRIS_SIMULASI' },
+    )
+    assert.equal(expiredPayment.status, 409)
+    assert.equal(await Payment.countDocuments({ order: winningOrder.id }), 0)
+    report('denah, promo, rollback, pembayaran, pembatalan, poin, dan kedaluwarsa')
     report('dua permintaan bersamaan hanya membuat satu pesanan untuk kursi yang sama')
   } finally {
     if (server) {

@@ -124,7 +124,7 @@ Respons sukses menggunakan format `{ "success": true, "message": "...", "data": 
 
 ## Kontrak endpoint backend
 
-Skema database saat ini memakai koleksi `users`, `movies`, `cinemas`, `studios`, `schedules`, `seats`, `orders`, `payments`, `promos`, dan `points`. Studio direferensikan oleh jadwal. Saldo poin ada di user dan riwayatnya disimpan di `points`. Autentikasi/profil, CRUD film/bioskop/studio/jadwal/promo, denah kursi per jadwal, validasi promo, serta pembuatan dan pembacaan pesanan tersedia. Pembayaran, pembatalan, dan kedaluwarsa pesanan belum tersedia.
+Skema database saat ini memakai koleksi `users`, `movies`, `cinemas`, `studios`, `schedules`, `seats`, `orders`, `payments`, `promos`, dan `points`. Studio direferensikan oleh jadwal. Saldo poin ada di user dan riwayatnya disimpan di `points`. Autentikasi/profil, CRUD film/bioskop/studio/jadwal/promo, denah kursi, validasi promo, pemesanan, simulasi pembayaran, pembatalan, serta riwayat poin tersedia. Pembayaran tidak memakai gateway; tidak ada pencairan poin menjadi uang.
 
 Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di tabel adalah isi `data`; setiap respons sukses dibungkus dalam `{ "success": true, "message": "...", "data": ... }`. Identitas pengguna untuk endpoint `/me` dan data pelanggan ditentukan dari JWT `Authorization: Bearer <token>`.
 
@@ -164,7 +164,10 @@ Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di t
 | `DELETE` | `/promos/:id` | — | `{ "id": "...", "deleted": true }` |
 | `POST` | `/orders` | Bearer token pelanggan; `{ "scheduleId": "...", "kursi": ["A1"], "kodePromo": "HEMAT10", "gunakanPoin": 0 }` | Pesanan `menunggu_pembayaran` dengan `kodeTiket` |
 | `GET` | `/orders/me?status=menunggu_pembayaran` | Bearer token pelanggan; `status` opsional | Riwayat pesanan milik pengguna |
+| `POST` | `/orders/:id/pay` | Bearer token pemilik; `{ "metode": "QRIS_SIMULASI" }` | Pembayaran berhasil dan order `dibayar` |
+| `PATCH` | `/orders/:id/cancel` | Bearer token pemilik | Order `dibatalkan`; poin pengembalian 50% |
 | `GET` | `/orders/:id` | Bearer token pemilik pesanan atau admin | Detail pesanan |
+| `GET` | `/points/me` | Bearer token pengguna | Saldo dan riwayat poin sendiri |
 
 ### Contoh request CRUD di Postman
 
@@ -193,9 +196,19 @@ Login sebagai pelanggan (`pelanggan@mail.com` / `123456`) dan gunakan token seba
 }
 ```
 
-`kodePromo` dan `gunakanPoin` boleh dihilangkan. Pesanan membatasi pilihan 1–6 kursi, memeriksa saldo poin, dan menutup booking tepat sebelum film dimulai dalam 10 menit. Poin yang digunakan dikurangi dari saldo dan dicatat ke riwayat poin setelah kursi berhasil dipesan. Bila kursi yang sama dipesan bersamaan, hanya satu request berhasil; request lainnya mendapat `409` dengan pesan `Kursi sudah dipesan`. Pesanan tersimpan sebagai `menunggu_pembayaran`; pembayaran belum diimplementasikan.
+`kodePromo` dan `gunakanPoin` boleh dihilangkan. Pesanan membatasi pilihan 1–6 kursi, memeriksa saldo poin, dan menutup booking tepat sebelum film dimulai dalam 10 menit. Poin baru dikurangi dan dicatat ke riwayat saat pembayaran berhasil. Bila kursi yang sama dipesan bersamaan, hanya satu request berhasil; request lainnya mendapat `409` dengan pesan `Kursi sudah dipesan`. Order yang belum dibayar setelah 15 menit otomatis menjadi `kedaluwarsa` dan kursinya dilepas. Pembayaran simulasi dan pembatalan tidak menghubungi payment gateway.
 
-Untuk menguji rumus promo, batas 10 menit, denah, dan dua request bersamaan terhadap MongoDB lokal, jalankan dari folder `backend` saat MongoDB hidup:
+Untuk mensimulasikan pembayaran, gunakan **POST** `/orders/ID_PESANAN/pay` dengan body:
+
+```json
+{
+  "metode": "QRIS_SIMULASI"
+}
+```
+
+Order yang sudah dibayar dapat dibatalkan sebelum jadwal mulai dengan **PATCH** `/orders/ID_PESANAN/cancel`. Sistem mengembalikan 50% dari nominal pembayaran sebagai poin, bukan uang. **GET** `/points/me` menampilkan saldo dan riwayat masuk/keluar. Poin tidak dapat dicairkan menjadi uang.
+
+Untuk menguji rumus promo, batas 10 menit, denah, rollback kursi, pembayaran, pembatalan, poin, kedaluwarsa, dan dua request bersamaan terhadap MongoDB lokal, jalankan dari folder `backend` saat MongoDB hidup:
 
 ```powershell
 npm run test:booking
