@@ -261,11 +261,25 @@ export const updateSchedule = async (req, res) => {
     excludedId: schedule._id,
   })
 
-  if (
-    !schedule.studio.equals(studio._id) &&
-    await Order.exists({ schedule: schedule._id })
-  ) {
-    throw new AppError('Studio jadwal tidak dapat diubah karena sudah memiliki pesanan', 409)
+  const studioChanged = !schedule.studio.equals(studio._id)
+  const previous = {
+    movie: schedule.movie,
+    cinema: schedule.cinema,
+    studio: schedule.studio,
+    mulai: schedule.mulai,
+    selesai: schedule.selesai,
+    harga: schedule.harga,
+  }
+  let previousSeats
+
+  if (studioChanged) {
+    if (
+      await Order.exists({ schedule: schedule._id }) ||
+      await Seat.exists({ schedule: schedule._id, status: 'dipesan' })
+    ) {
+      throw new AppError('Studio jadwal tidak dapat diubah karena sudah memiliki pesanan atau kursi dipesan', 409)
+    }
+    previousSeats = await Seat.find({ schedule: schedule._id }).lean()
   }
 
   schedule.movie = movie._id
@@ -275,6 +289,25 @@ export const updateSchedule = async (req, res) => {
   schedule.selesai = end
   schedule.harga = value.price
   await schedule.save()
+
+  if (studioChanged) {
+    try {
+      await Seat.deleteMany({ schedule: schedule._id })
+      await Seat.insertMany(makeSeatRows(schedule._id, studio), { ordered: true })
+    } catch (error) {
+      try {
+        Object.assign(schedule, previous)
+        await schedule.save()
+        await Seat.deleteMany({ schedule: schedule._id })
+        if (previousSeats.length > 0) await Seat.insertMany(previousSeats, { ordered: true })
+      } catch (rollbackError) {
+        console.error('Pemulihan perubahan studio jadwal gagal:', rollbackError)
+        throw new AppError('Perubahan gagal dan pemulihan data jadwal memerlukan pemeriksaan', 500)
+      }
+      throw error
+    }
+  }
+
   await schedule.populate(['movie', 'cinema', 'studio'])
   return sendSuccess(res, 200, 'Jadwal berhasil diperbarui', scheduleResponse(schedule))
 }

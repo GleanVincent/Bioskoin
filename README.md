@@ -172,6 +172,20 @@ Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di t
 | `GET` | `/transactions` | — | Array `{ id, bookingCode, userId, movieTitle, amount, paymentMethod, status, createdAt }` |
 | `GET` | `/points/history` | — | Array `{ id, amount, direction, description, bookingCode, createdAt }` untuk pengguna aktif |
 
+### Contoh request CRUD di Postman
+
+Gunakan base URL `http://localhost:5000/api`. Untuk mendapatkan token admin, kirim `POST /auth/login` dengan `admin@mail.com` / `admin123`, lalu gunakan `data.token` sebagai Bearer Token pada semua request `POST`, `PUT`, `PATCH`, dan `DELETE`. ID untuk request detail/update/delete diambil dari `data.id` response create. Semua body memakai **Body → raw → JSON**.
+
+| Resource | Baca publik | Buat (POST; body contoh) | Ubah (PUT atau PATCH) | Hapus |
+| --- | --- | --- | --- | --- |
+| Movie | `GET /movies?q=langit&genre=Keluarga&page=1&limit=5` atau `GET /movies/:id` | `POST /movies`<br>`{ "title": "Film Uji", "genre": ["Drama"], "durationMinutes": 100, "rating": 7.5, "posterUrl": "", "synopsis": "Sinopsis film uji.", "status": "tayang" }` | `PUT /movies/:id`<br>`{ "synopsis": "Sinopsis yang diperbarui." }` | `DELETE /movies/:id` |
+| Cinema | `GET /cinemas` atau `GET /cinemas/:id` | `POST /cinemas`<br>`{ "name": "BIOSKOIN Cabang Uji", "city": "Palembang", "address": "Jl. Contoh No. 1" }` | `PATCH /cinemas/:id`<br>`{ "city": "Jakarta" }` | `DELETE /cinemas/:id` |
+| Studio | `GET /studios?cinemaId=:id` atau `GET /studios/:id` | `POST /studios`<br>`{ "cinemaId": "{{cinemaId}}", "name": "Studio Uji", "type": "REGULAR", "rows": 8, "seatsPerRow": 10 }` | `PUT /studios/:id`<br>`{ "type": "PREMIUM" }` | `DELETE /studios/:id` |
+| Schedule | `GET /schedules?movieId=:id&date=YYYY-MM-DD&cinemaId=:id` atau `GET /schedules/:id` | `POST /schedules`<br>`{ "movieId": "{{movieId}}", "cinemaId": "{{cinemaId}}", "studioId": "{{studioId}}", "date": "{{tanggalDalam5Hari}}", "time": "23:00", "price": 50000 }` | `PATCH /schedules/:id`<br>`{ "price": 55000 }` | `DELETE /schedules/:id` |
+| Promo | `GET /promos` atau `GET /promos/:code` | `POST /promos`<br>`{ "code": "UJI10", "name": "Diskon Uji", "type": "discount", "value": 10, "minSeats": 1, "validFrom": "2026-11-29T00:00:00.000Z", "validUntil": "2027-12-31T23:59:59.000Z", "description": "Promo untuk pengujian", "active": true }` | `PUT /promos/:id`<br>`{ "active": false }` | `DELETE /promos/:id` |
+
+Untuk tes validasi jadwal, coba `date` hari ke-5 (harus `400`) dan buat dua jadwal bertumpang-tindih pada studio yang sama (jadwal kedua harus `409`). `bookingOpen` bernilai `false` jika waktu mulai kurang dari 10 menit lagi atau sudah lewat. Promo nonaktif tidak terlihat pada GET publik, tetapi dapat dibaca admin. Penghapusan movie/studio/cinema yang masih dipakai jadwal aktif ditolak dengan `409`.
+
 ### Pengujian autentikasi melalui Postman
 
 Jalankan backend (`cd backend; npm run dev`), lalu buat request dengan base URL `http://localhost:5000/api`. Contoh akun dari seed: `admin@mail.com` / `admin123` dan `pelanggan@mail.com` / `123456`.
