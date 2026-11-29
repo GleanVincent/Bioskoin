@@ -34,12 +34,12 @@ export default function AdminLayout() {
         <span className="w-10" />
       </header>
 
-      <aside className={`${menuOpen ? 'block' : 'hidden'} absolute inset-x-0 top-16 z-40 border-b border-cinema-700 bg-cinema-900 p-4 md:relative md:inset-auto md:block md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r md:p-5`}>
+      <aside className={`${menuOpen ? 'block' : 'hidden'} absolute inset-x-0 top-16 z-40 border-b border-cinema-700 bg-cinema-900 p-4 md:relative md:inset-auto md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:overflow-hidden md:border-b-0 md:border-r md:p-5`}>
         <div className="mb-7 hidden px-3 pt-2 md:block">
           <p className="font-black tracking-[0.18em] text-blue-accent">BIOSKOIN</p>
           <p className="mt-1 text-xs uppercase tracking-widest text-slate-500">Panel Admin</p>
         </div>
-        <nav className="space-y-1">
+        <nav className="space-y-1 md:min-h-0 md:flex-1 md:overflow-y-auto">
           {adminLinks.map((item) => (
             <NavLink
               key={item.path}
@@ -53,7 +53,7 @@ export default function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-7 border-t border-cinema-700 pt-4 md:absolute md:inset-x-5 md:bottom-5">
+        <div className="mt-7 border-t border-cinema-700 pt-4 md:mt-auto md:shrink-0">
           <p className="truncate px-3 text-sm font-medium">{user?.name}</p>
           <p className="mt-1 px-3 text-xs text-slate-500">Administrator</p>
           <button type="button" onClick={signOut} className="mt-3 w-full rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-red-500/10">Keluar</button>

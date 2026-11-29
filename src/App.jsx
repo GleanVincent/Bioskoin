@@ -65,14 +65,14 @@ export default function App() {
         <Route element={<AdminRoute />}>
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
-            <Route path="/admin/film" element={<AdminResourcePage config={adminResourceConfigs.film} />} />
-            <Route path="/admin/bioskop" element={<AdminResourcePage config={adminResourceConfigs.bioskop} />} />
-            <Route path="/admin/studio" element={<AdminResourcePage config={adminResourceConfigs.studio} />} />
-            <Route path="/admin/jadwal" element={<AdminResourcePage config={adminResourceConfigs.jadwal} />} />
-            <Route path="/admin/promo" element={<AdminResourcePage config={adminResourceConfigs.promo} />} />
-            <Route path="/admin/pemesanan" element={<AdminReadOnlyPage config={readOnlyAdminConfigs.pemesanan} />} />
-            <Route path="/admin/transaksi" element={<AdminReadOnlyPage config={readOnlyAdminConfigs.transaksi} />} />
-            <Route path="/admin/pengguna" element={<AdminReadOnlyPage config={readOnlyAdminConfigs.pengguna} />} />
+            <Route path="/admin/film" element={<AdminResourcePage key="film" config={adminResourceConfigs.film} />} />
+            <Route path="/admin/bioskop" element={<AdminResourcePage key="bioskop" config={adminResourceConfigs.bioskop} />} />
+            <Route path="/admin/studio" element={<AdminResourcePage key="studio" config={adminResourceConfigs.studio} />} />
+            <Route path="/admin/jadwal" element={<AdminResourcePage key="jadwal" config={adminResourceConfigs.jadwal} />} />
+            <Route path="/admin/promo" element={<AdminResourcePage key="promo" config={adminResourceConfigs.promo} />} />
+            <Route path="/admin/pemesanan" element={<AdminReadOnlyPage key="pemesanan" config={readOnlyAdminConfigs.pemesanan} />} />
+            <Route path="/admin/transaksi" element={<AdminReadOnlyPage key="transaksi" config={readOnlyAdminConfigs.transaksi} />} />
+            <Route path="/admin/pengguna" element={<AdminReadOnlyPage key="pengguna" config={readOnlyAdminConfigs.pengguna} />} />
           </Route>
         </Route>
 

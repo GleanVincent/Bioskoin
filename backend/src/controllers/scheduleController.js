@@ -12,9 +12,9 @@ import {
   requireNumber,
   sendSuccess,
 } from '../utils/resourceUtils.js'
+import { isBookingOpen } from '../utils/bookingRules.js'
 
 const fields = ['movieId', 'cinemaId', 'studioId', 'date', 'time', 'price']
-const bookingCutoffMs = 10 * 60 * 1000
 
 const localMidnight = (date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -79,7 +79,7 @@ const scheduleResponse = (schedule) => {
     date: formatDate(schedule.mulai),
     time: formatTime(schedule.mulai),
     price: schedule.harga,
-    bookingOpen: schedule.mulai.getTime() - Date.now() >= bookingCutoffMs,
+    bookingOpen: isBookingOpen(schedule.mulai),
     movie: movie?.judul
       ? {
           id: movieId,
@@ -216,6 +216,39 @@ export const getSchedule = async (req, res) => {
   const schedule = await loadSchedule(Schedule.findById(id))
   if (!schedule) throw new AppError('Jadwal tidak ditemukan', 404)
   return sendSuccess(res, 200, 'Detail jadwal berhasil diambil', scheduleResponse(schedule))
+}
+
+export const getScheduleSeats = async (req, res) => {
+  const id = assertObjectId(req.params.id, 'ID jadwal')
+  const schedule = await Schedule.findById(id).populate('studio')
+  if (!schedule) throw new AppError('Jadwal tidak ditemukan', 404)
+  if (!schedule.studio) throw new AppError('Studio jadwal tidak ditemukan', 404)
+
+  const occupiedSeats = await Seat.find({
+    schedule: schedule._id,
+    status: 'dipesan',
+  }).select('kode').lean()
+  const occupiedCodes = new Set(occupiedSeats.map((seat) => seat.kode))
+  const studio = schedule.studio
+  const baris = Array.from({ length: studio.jumlahBaris }, (_, rowIndex) => {
+    const kodeBaris = String.fromCharCode(65 + rowIndex)
+    const kursi = Array.from({ length: studio.jumlahKolom }, (_, columnIndex) => {
+      const kode = `${kodeBaris}${columnIndex + 1}`
+      return {
+        kode,
+        status: occupiedCodes.has(kode) ? 'terisi' : 'tersedia',
+      }
+    })
+    return { kode: kodeBaris, kursi }
+  })
+
+  return sendSuccess(res, 200, 'Denah kursi berhasil diambil', {
+    scheduleId: schedule._id.toString(),
+    studioId: studio._id.toString(),
+    jumlahBaris: studio.jumlahBaris,
+    jumlahKolom: studio.jumlahKolom,
+    baris,
+  })
 }
 
 export const createSchedule = async (req, res) => {

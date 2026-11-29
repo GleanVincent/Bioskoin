@@ -5,6 +5,7 @@ import {
   getPromo,
   listPromos,
   updatePromo,
+  validatePromoCode,
 } from '../controllers/promoController.js'
 import authorize from '../middlewares/authorize.js'
 import optionalProtect from '../middlewares/optionalProtect.js'
@@ -15,6 +16,7 @@ const router = Router()
 const adminOnly = [protect, authorize('admin')]
 
 router.get('/', optionalProtect, asyncHandler(listPromos))
+router.post('/validate', protect, authorize('pelanggan'), asyncHandler(validatePromoCode))
 router.post('/', ...adminOnly, asyncHandler(createPromo))
 router.get('/:code', optionalProtect, asyncHandler(getPromo))
 router.put('/:id', ...adminOnly, asyncHandler(updatePromo))

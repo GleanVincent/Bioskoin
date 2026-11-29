@@ -8,6 +8,7 @@ import cinemaRoutes from './routes/cinemaRoutes.js'
 import devRoutes from './routes/devRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
 import movieRoutes from './routes/movieRoutes.js'
+import orderRoutes from './routes/orderRoutes.js'
 import promoRoutes from './routes/promoRoutes.js'
 import scheduleRoutes from './routes/scheduleRoutes.js'
 import studioRoutes from './routes/studioRoutes.js'
@@ -21,6 +22,7 @@ app.use('/api', healthRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/movies', movieRoutes)
+app.use('/api/orders', orderRoutes)
 app.use('/api/cinemas', cinemaRoutes)
 app.use('/api/studios', studioRoutes)
 app.use('/api/schedules', scheduleRoutes)

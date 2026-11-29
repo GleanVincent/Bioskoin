@@ -22,6 +22,7 @@ const orderSchema = new mongoose.Schema(
     diskon: { type: Number, required: true },
     poinDipakai: { type: Number, required: true },
     total: { type: Number, required: true, min: 0 },
+    kodePromo: { type: String, trim: true, uppercase: true },
     status: {
       type: String,
       required: true,

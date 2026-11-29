@@ -1,5 +1,6 @@
 import Promo from '../models/Promo.js'
 import AppError from '../utils/AppError.js'
+import { prepareCheckout } from '../utils/checkout.js'
 import {
   assertObjectId,
   ensureBody,
@@ -133,6 +134,23 @@ export const getPromo = async (req, res) => {
     throw new AppError('Promo tidak ditemukan', 404)
   }
   return sendSuccess(res, 200, 'Detail promo berhasil diambil', promoResponse(promo))
+}
+
+export const validatePromoCode = async (req, res) => {
+  const quote = await prepareCheckout(req.body, req.user)
+  if (!quote.promo || !quote.kodePromo) {
+    throw new AppError('Kode promo wajib diisi', 400)
+  }
+
+  return sendSuccess(res, 200, 'Promo berhasil divalidasi', {
+    code: quote.promo.kode,
+    name: quote.promo.nama,
+    seatCount: quote.kursi.length,
+    subtotal: quote.subtotal,
+    discount: quote.diskon,
+    pointsUsed: quote.poinDipakai,
+    total: quote.total,
+  })
 }
 
 export const createPromo = async (req, res) => {

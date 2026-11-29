@@ -124,7 +124,7 @@ Respons sukses menggunakan format `{ "success": true, "message": "...", "data": 
 
 ## Kontrak endpoint backend
 
-Skema database saat ini memakai koleksi `users`, `movies`, `cinemas`, `studios`, `schedules`, `seats`, `orders`, `payments`, `promos`, dan `points`. Studio direferensikan oleh jadwal. Saldo poin ada di user dan riwayatnya disimpan di `points`. CRUD untuk film, bioskop, studio, jadwal, dan promo sudah tersedia; route pengguna, kursi, pesanan, pembayaran, dan poin menyusul.
+Skema database saat ini memakai koleksi `users`, `movies`, `cinemas`, `studios`, `schedules`, `seats`, `orders`, `payments`, `promos`, dan `points`. Studio direferensikan oleh jadwal. Saldo poin ada di user dan riwayatnya disimpan di `points`. Autentikasi/profil, CRUD film/bioskop/studio/jadwal/promo, denah kursi per jadwal, validasi promo, serta pembuatan dan pembacaan pesanan tersedia. Pembayaran, pembatalan, dan kedaluwarsa pesanan belum tersedia.
 
 Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di tabel adalah isi `data`; setiap respons sukses dibungkus dalam `{ "success": true, "message": "...", "data": ... }`. Identitas pengguna untuk endpoint `/me` dan data pelanggan ditentukan dari JWT `Authorization: Bearer <token>`.
 
@@ -135,8 +135,6 @@ Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di t
 | `GET` | `/auth/me` | Header `Authorization: Bearer <token>` | Objek user |
 | `PATCH` | `/users/me` | `{ "name": "...", "email": "..." }` | Objek user terbaru |
 | `PATCH` | `/users/me/password` | `{ "currentPassword": "...", "newPassword": "..." }` | `null` |
-| `GET` | `/users` | — | Array user tanpa password |
-| `GET` | `/users/:id` | — | Objek user tanpa password |
 | `GET` | `/movies?q=&genre=&page=&limit=` | Filter pencarian dan pagination | `{ items: [...], pagination: { page, limit, total, totalPages } }` |
 | `GET` | `/movies/:id` | — | Objek film |
 | `POST` | `/movies` | Data film tanpa `id` | Film yang dibuat |
@@ -154,23 +152,19 @@ Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di t
 | `DELETE` | `/studios/:id` | — | `{ "id": "...", "deleted": true }` |
 | `GET` | `/schedules?movieId=&date=&cinemaId=` | Filter query opsional | Jadwal 5 hari ke depan; tiap jadwal berisi `bookingOpen` |
 | `GET` | `/schedules/:id` | — | Objek jadwal |
-| `GET` | `/seats?scheduleId=:id` | Kursi dan status ketersediaan untuk jadwal | Array kursi |
-| `GET` | `/seats/:id` | — | Detail kursi |
+| `GET` | `/schedules/:id/seats` | — | Denah `baris` × `kursi`; status setiap kursi `tersedia` atau `terisi` |
 | `POST` | `/schedules` | `{ "movieId": "...", "cinemaId": "...", "studioId": "...", "date": "YYYY-MM-DD", "time": "HH:mm", "price": 50000 }` | Jadwal yang dibuat |
 | `PUT` | `/schedules/:id` | Field jadwal yang diubah | Jadwal terbaru |
 | `DELETE` | `/schedules/:id` | — | `{ "id": "...", "deleted": true }` |
 | `GET` | `/promos` | — | Array promo aktif (admin dapat melihat semua) |
 | `GET` | `/promos/:code` | — | Detail promo aktif (promo nonaktif hanya untuk admin) |
+| `POST` | `/promos/validate` | Bearer token pelanggan; `{ "scheduleId": "...", "kursi": ["A1"], "kodePromo": "HEMAT10", "gunakanPoin": 0 }` | Rincian subtotal, diskon, poin, dan total |
 | `POST` | `/promos` | Data promo tanpa `id` | Promo yang dibuat |
 | `PUT` | `/promos/:id` | Field promo yang diubah | Promo terbaru |
 | `DELETE` | `/promos/:id` | — | `{ "id": "...", "deleted": true }` |
-| `GET` | `/orders/me` | — | Array pesanan milik pengguna aktif |
-| `GET` | `/orders` | — | Array semua pesanan untuk admin |
-| `POST` | `/orders` | `{ "scheduleId": "...", "seats": ["A1"], "promoCode": null, "pointsToUse": 0, "paymentMethod": "QRIS_SIMULASI" }` | Pesanan dibayar berisi `id`, `code`, `status`, `movie`, `cinema`, `studio`, `schedule`, `seats`, `total`, dan `createdAt` |
-| `PUT` | `/orders/:id` | Status pesanan yang diubah | Pesanan terbaru |
-| `GET` | `/tickets/:code` | — | Detail e-ticket/pesanan untuk kode tersebut |
-| `GET` | `/transactions` | — | Array `{ id, bookingCode, userId, movieTitle, amount, paymentMethod, status, createdAt }` |
-| `GET` | `/points/history` | — | Array `{ id, amount, direction, description, bookingCode, createdAt }` untuk pengguna aktif |
+| `POST` | `/orders` | Bearer token pelanggan; `{ "scheduleId": "...", "kursi": ["A1"], "kodePromo": "HEMAT10", "gunakanPoin": 0 }` | Pesanan `menunggu_pembayaran` dengan `kodeTiket` |
+| `GET` | `/orders/me?status=menunggu_pembayaran` | Bearer token pelanggan; `status` opsional | Riwayat pesanan milik pengguna |
+| `GET` | `/orders/:id` | Bearer token pemilik pesanan atau admin | Detail pesanan |
 
 ### Contoh request CRUD di Postman
 
@@ -185,6 +179,29 @@ Gunakan base URL `http://localhost:5000/api`. Untuk mendapatkan token admin, kir
 | Promo | `GET /promos` atau `GET /promos/:code` | `POST /promos`<br>`{ "code": "UJI10", "name": "Diskon Uji", "type": "discount", "value": 10, "minSeats": 1, "validFrom": "2026-11-29T00:00:00.000Z", "validUntil": "2027-12-31T23:59:59.000Z", "description": "Promo untuk pengujian", "active": true }` | `PUT /promos/:id`<br>`{ "active": false }` | `DELETE /promos/:id` |
 
 Untuk tes validasi jadwal, coba `date` hari ke-5 (harus `400`) dan buat dua jadwal bertumpang-tindih pada studio yang sama (jadwal kedua harus `409`). `bookingOpen` bernilai `false` jika waktu mulai kurang dari 10 menit lagi atau sudah lewat. Promo nonaktif tidak terlihat pada GET publik, tetapi dapat dibaca admin. Penghapusan movie/studio/cinema yang masih dipakai jadwal aktif ditolak dengan `409`.
+
+### Pengujian kursi dan pemesanan
+
+Login sebagai pelanggan (`pelanggan@mail.com` / `123456`) dan gunakan token sebagai Bearer pada request berikut. Ambil `scheduleId` dari `GET /schedules`; untuk `GET /schedules/:id/seats`, setiap baris berisi kursi berstatus `tersedia` atau `terisi`. Validasi promo dan buat pesanan dengan body yang sama:
+
+```json
+{
+  "scheduleId": "ID_JADWAL",
+  "kursi": ["A1", "A2"],
+  "kodePromo": "HEMAT10",
+  "gunakanPoin": 0
+}
+```
+
+`kodePromo` dan `gunakanPoin` boleh dihilangkan. Pesanan membatasi pilihan 1–6 kursi, memeriksa saldo poin, dan menutup booking tepat sebelum film dimulai dalam 10 menit. Poin yang digunakan dikurangi dari saldo dan dicatat ke riwayat poin setelah kursi berhasil dipesan. Bila kursi yang sama dipesan bersamaan, hanya satu request berhasil; request lainnya mendapat `409` dengan pesan `Kursi sudah dipesan`. Pesanan tersimpan sebagai `menunggu_pembayaran`; pembayaran belum diimplementasikan.
+
+Untuk menguji rumus promo, batas 10 menit, denah, dan dua request bersamaan terhadap MongoDB lokal, jalankan dari folder `backend` saat MongoDB hidup:
+
+```powershell
+npm run test:booking
+```
+
+Skrip membuat data uji sementara lalu menghapusnya.
 
 ### Pengujian autentikasi melalui Postman
 
