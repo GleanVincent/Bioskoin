@@ -82,7 +82,7 @@ const rollbackPayment = async ({
   order,
   userId,
   pointsDebited,
-  pointDescription,
+  pointEntry,
 }) => {
   const failures = []
   const attempt = async (operation) => {
@@ -93,12 +93,9 @@ const rollbackPayment = async ({
     }
   }
 
-  await attempt(() => Point.deleteMany({
-    user: userId,
-    order: order._id,
-    tipe: 'keluar',
-    keterangan: pointDescription,
-  }))
+  if (pointEntry) {
+    await attempt(() => Point.deleteOne({ _id: pointEntry._id }))
+  }
   if (pointsDebited > 0) {
     await attempt(() => isRollbackPoint(userId, pointsDebited))
   }
@@ -114,7 +111,7 @@ const rollbackCancellation = async ({
   order,
   userId,
   pointsCredited,
-  pointDescription,
+  pointEntry,
 }) => {
   const failures = []
   const attempt = async (operation) => {
@@ -125,12 +122,9 @@ const rollbackCancellation = async ({
     }
   }
 
-  await attempt(() => Point.deleteMany({
-    user: userId,
-    order: order._id,
-    tipe: 'masuk',
-    keterangan: pointDescription,
-  }))
+  if (pointEntry) {
+    await attempt(() => Point.deleteOne({ _id: pointEntry._id }))
+  }
   if (pointsCredited > 0) {
     await attempt(async () => {
       const result = await User.updateOne(
@@ -312,7 +306,7 @@ export const payOrder = async (req, res) => {
     status: 'berhasil',
   })
   let pointsDebited = 0
-  const pointDescription = `Poin digunakan untuk tiket ${order.kodeTiket}`
+  let pointEntry
 
   try {
     if (order.poinDipakai > 0) {
@@ -325,11 +319,11 @@ export const payOrder = async (req, res) => {
       }
       pointsDebited = order.poinDipakai
 
-      await Point.create({
+      pointEntry = await Point.create({
         user: req.user._id,
         tipe: 'keluar',
         jumlah: order.poinDipakai,
-        keterangan: pointDescription,
+        keterangan: `Poin digunakan untuk tiket ${order.kodeTiket}`,
         order: order._id,
       })
     }
@@ -364,7 +358,7 @@ export const payOrder = async (req, res) => {
       order,
       userId: req.user._id,
       pointsDebited,
-      pointDescription,
+      pointEntry,
     })
     throw error
   }
@@ -418,8 +412,8 @@ export const cancelOrder = async (req, res) => {
   }
 
   const poinRefund = Math.floor(payment.jumlah * 0.5)
-  const pointDescription = `Pengembalian 50% pembatalan tiket ${order.kodeTiket}`
   let pointsCredited = 0
+  let pointEntry
   try {
     if (poinRefund > 0) {
       const credit = await User.updateOne(
@@ -430,11 +424,11 @@ export const cancelOrder = async (req, res) => {
         throw new AppError('Pengguna untuk pengembalian poin tidak ditemukan', 404)
       }
       pointsCredited = poinRefund
-      await Point.create({
+      pointEntry = await Point.create({
         user: req.user._id,
         tipe: 'masuk',
         jumlah: poinRefund,
-        keterangan: pointDescription,
+        keterangan: `Pengembalian 50% pembatalan tiket ${order.kodeTiket}`,
         order: order._id,
       })
     }
@@ -443,7 +437,7 @@ export const cancelOrder = async (req, res) => {
       order,
       userId: req.user._id,
       pointsCredited,
-      pointDescription,
+      pointEntry,
     })
     throw error
   }

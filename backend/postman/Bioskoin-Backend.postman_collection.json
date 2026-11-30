@@ -1,0 +1,605 @@
+{
+  "info": {
+    "_postman_id": "bc8d54de-6c8c-4c0f-b729-7f6a15f2d10a",
+    "name": "BIOSKOIN Backend API",
+    "description": "Koleksi alur pelanggan, pengujian kasus gagal, dan setup data promo untuk backend BIOSKOIN. Jalankan pada MongoDB lokal yang sudah di-seed. Koleksi membuat akun pelanggan, satu order dibayar lalu dibatalkan, dan satu promo uji yang kemudian dihapus.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "adminEmail", "value": "admin@mail.com" },
+    { "key": "adminPassword", "value": "admin123" },
+    { "key": "customerPassword", "value": "P@ssw0rd123" },
+    { "key": "adminToken", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "customerEmail", "value": "" },
+    { "key": "movieId", "value": "" },
+    { "key": "scheduleId", "value": "" },
+    { "key": "seatCode", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "expiredPromoCode", "value": "" },
+    { "key": "expiredPromoId", "value": "" },
+    { "key": "todayDate", "value": "" },
+    { "key": "closedScheduleId", "value": "" },
+    { "key": "closedSeatCode", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Setup kasus promo kedaluwarsa",
+      "description": "Memakai akun admin hasil seed agar membuat promo expired secara unik untuk skenario negatif.",
+      "item": [
+        {
+          "name": "Admin - Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Admin login sukses', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(true);",
+                "  pm.collectionVariables.set('adminToken', payload.data.token);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Buat promo kedaluwarsa untuk tes",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{expiredPromoCode}}\",\n  \"name\": \"Promo Postman Kedaluwarsa\",\n  \"type\": \"discount\",\n  \"value\": 10,\n  \"minSeats\": 1,\n  \"validFrom\": \"2020-01-01T00:00:00.000Z\",\n  \"validUntil\": \"2020-01-02T00:00:00.000Z\",\n  \"description\": \"Data uji koleksi Postman\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/promos"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('expiredPromoCode', 'POSTMAN_EXPIRED_' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Promo uji berhasil dibuat', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const payload = pm.response.json();",
+                  "  pm.expect(payload.success).to.eql(true);",
+                  "  pm.collectionVariables.set('expiredPromoId', payload.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Alur pelanggan",
+      "description": "Register → login → film → jadwal → kursi → order → bayar → batalkan → poin.",
+      "item": [
+        {
+          "name": "Pelanggan - Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pelanggan Postman\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const runId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('customerEmail', 'postman.' + runId + '@example.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pelanggan berhasil didaftarkan', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const payload = pm.response.json();",
+                  "  pm.expect(payload.success).to.eql(true);",
+                  "  pm.collectionVariables.set('customerToken', payload.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pelanggan - Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Pelanggan login dan token tersimpan', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(true);",
+                "  pm.collectionVariables.set('customerToken', payload.data.token);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Lihat film",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/movies?page=1&limit=100"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Daftar film tersedia', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(true);",
+                "  pm.expect(payload.data.items).to.be.an('array').that.is.not.empty;",
+                "  pm.collectionVariables.set('movieId', payload.data.items[0].id);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Lihat jadwal film besok",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules?movieId={{movieId}}&date={{scheduleDate}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const date = new Date();",
+                  "date.setDate(date.getDate() + 1);",
+                  "const value = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');",
+                  "pm.collectionVariables.set('scheduleDate', value);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jadwal film ditemukan', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const schedules = pm.response.json().data;",
+                  "  pm.expect(schedules).to.be.an('array').that.is.not.empty;",
+                  "  const schedule = schedules.find(function (item) { return item.bookingOpen; });",
+                  "  pm.expect(schedule, 'jadwal booking masih terbuka').to.exist;",
+                  "  pm.collectionVariables.set('scheduleId', schedule.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lihat kursi tersedia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules/{{scheduleId}}/seats"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Kursi tersedia ditemukan', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const rows = pm.response.json().data.baris;",
+                "  const available = rows.flatMap(function (row) { return row.kursi; }).find(function (seat) { return seat.status === 'tersedia'; });",
+                "  pm.expect(available, 'kursi tersedia').to.exist;",
+                "  pm.collectionVariables.set('seatCode', available.kode);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Buat order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"kursi\": [\"{{seatCode}}\"],\n  \"gunakanPoin\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Order berhasil dibuat', function () {",
+                "  pm.response.to.have.status(201);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.data.status).to.eql('menunggu_pembayaran');",
+                "  pm.collectionVariables.set('orderId', payload.data.id);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Kasus gagal - kursi duplikat dalam satu order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"kursi\": [\"{{seatCode}}\", \"{{seatCode}}\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Kode kursi yang sama dua kali ditolak', function () {",
+                "  pm.response.to.have.status(400);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(false);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Kasus gagal - pesan kursi yang sama dua kali",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"kursi\": [\"{{seatCode}}\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Kursi yang sudah dipesan ditolak', function () {",
+                "  pm.response.to.have.status(409);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(false);",
+                "  pm.expect(payload.message).to.include('Kursi sudah dipesan');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Bayar order (simulasi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metode\": \"QRIS_SIMULASI\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/pay"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Pembayaran simulasi berhasil', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.data.order.status).to.eql('dibayar');",
+                "  pm.expect(payload.data.payment.status).to.eql('berhasil');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Batalkan order",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Order dibatalkan dan pengembalian berupa poin', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.data.order.status).to.eql('dibatalkan');",
+                "  pm.expect(payload.data.poinRefund).to.be.a('number');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Cek saldo dan riwayat poin",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/points/me"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Saldo dan riwayat poin tersedia', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.data.saldo).to.be.a('number');",
+                "  pm.expect(payload.data.riwayat).to.be.an('array');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Kasus gagal - promo kedaluwarsa",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"kursi\": [\"{{seatCode}}\"],\n  \"kodePromo\": \"{{expiredPromoCode}}\",\n  \"gunakanPoin\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/promos/validate"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Promo kedaluwarsa ditolak', function () {",
+                "  pm.response.to.have.status(400);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(false);",
+                "  pm.expect(payload.message).to.match(/kedaluwarsa|berlaku/i);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Hapus promo uji",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/promos/{{expiredPromoId}}"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Promo uji dibersihkan', function () {",
+                "  pm.response.to.have.status(200);",
+                "  pm.expect(pm.response.json().data.deleted).to.eql(true);",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "2. Kasus gagal",
+      "description": "Jalankan setelah login pelanggan. Kasus batas 10 menit memakai jadwal hari ini yang bookingOpen=false dari data seed.",
+      "item": [
+        {
+          "name": "Kasus gagal - token salah",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer token-salah" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Token tidak valid ditolak', function () {",
+                "  pm.response.to.have.status(401);",
+                "  pm.expect(pm.response.json().success).to.eql(false);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Kasus gagal - pelanggan bukan admin",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Endpoint admin menolak pelanggan', function () {",
+                "  pm.response.to.have.status(403);",
+                "  pm.expect(pm.response.json().success).to.eql(false);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Cari jadwal hari ini yang sudah ditutup",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules?date={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const date = new Date();",
+                  "const value = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');",
+                  "pm.collectionVariables.set('todayDate', value);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jadwal booking tertutup ditemukan', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const schedule = pm.response.json().data.find(function (item) { return !item.bookingOpen; });",
+                  "  pm.expect(schedule, 'seed harus menyediakan jadwal yang sudah ditutup hari ini').to.exist;",
+                  "  pm.collectionVariables.set('closedScheduleId', schedule.id);",
+                "});"
+              ]
+            }
+          }
+          ]
+        },
+        {
+          "name": "Pilih kursi pada jadwal yang ditutup",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules/{{closedScheduleId}}/seats"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Kursi pada jadwal tertutup ditemukan', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const rows = pm.response.json().data.baris;",
+                "  const seat = rows.flatMap(function (row) { return row.kursi; }).find(function (item) { return item.status === 'tersedia'; });",
+                "  pm.expect(seat, 'kursi tersedia untuk tes cutoff').to.exist;",
+                "  pm.collectionVariables.set('closedSeatCode', seat.kode);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Kasus gagal - order kurang dari 10 menit sebelum jadwal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{closedScheduleId}}\",\n  \"kursi\": [\"{{closedSeatCode}}\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Booking ditutup 10 menit sebelum film', function () {",
+                "  pm.response.to.have.status(400);",
+                "  const payload = pm.response.json();",
+                "  pm.expect(payload.success).to.eql(false);",
+                "  pm.expect(payload.message).to.match(/10 menit|ditutup/i);",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    }
+  ]
+}

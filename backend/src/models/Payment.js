@@ -8,10 +8,11 @@ const paymentSchema = new mongoose.Schema(
     jumlah: { type: Number, required: true },
     status: { type: String, required: true, enum: ['berhasil', 'gagal'] },
   },
-  { timestamps: false, collection: 'payments' },
+  { timestamps: true, collection: 'payments' },
 )
 
 paymentSchema.index({ order: 1 })
+paymentSchema.index({ status: 1, createdAt: -1 })
 
 const Payment = mongoose.model('Payment', paymentSchema)
 

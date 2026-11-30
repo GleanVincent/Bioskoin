@@ -168,6 +168,13 @@ Path di bawah ditambahkan ke `VITE_API_URL`. Bentuk response yang tercantum di t
 | `PATCH` | `/orders/:id/cancel` | Bearer token pemilik | Order `dibatalkan`; poin pengembalian 50% |
 | `GET` | `/orders/:id` | Bearer token pemilik pesanan atau admin | Detail pesanan |
 | `GET` | `/points/me` | Bearer token pengguna | Saldo dan riwayat poin sendiri |
+| `GET` | `/admin/stats` | Bearer token admin | Statistik film, pengguna, pesanan hari ini, pendapatan pembayaran berhasil, dan film terlaris |
+| `GET` | `/admin/orders?status=&tanggal=&page=&limit=` | Bearer token admin; tanggal `YYYY-MM-DD` | Daftar pesanan dengan pagination |
+| `GET` | `/admin/payments?status=&tanggal=&page=&limit=` | Bearer token admin; tanggal `YYYY-MM-DD` | Daftar pembayaran dengan pagination |
+| `GET` | `/admin/users` | Bearer token admin | Daftar pengguna tanpa password |
+| `PATCH` | `/admin/users/:id/role` | Bearer token admin; `{ "role": "pelanggan" }` atau `{ "role": "admin" }` | Pengguna dengan role terbaru |
+
+Filter `tanggal` memakai hari UTC. Pembayaran yang dibuat setelah dukungan timestamp ini memiliki `createdAt` untuk filter tanggal; data pembayaran lama yang tidak memiliki waktu pencatatan tidak dapat dicocokkan dengan filter tanggal.
 
 ### Contoh request CRUD di Postman
 

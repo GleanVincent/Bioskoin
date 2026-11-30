@@ -383,6 +383,36 @@ const testConcurrentSeatBooking = async () => {
       ['terisi', 'tersedia'],
     )
 
+    const concurrentOrderResponse = await request('/orders', {
+      scheduleId: fixture.schedule._id.toString(),
+      kursi: ['A2'],
+      gunakanPoin: 1000,
+    })
+    const concurrentOrderBody = await concurrentOrderResponse.json()
+    assert.equal(concurrentOrderResponse.status, 201)
+    const concurrentOrderId = concurrentOrderBody.data.id
+    const concurrentPayments = await Promise.all([
+      request(`/orders/${concurrentOrderId}/pay`, { metode: 'QRIS_SIMULASI' }),
+      request(`/orders/${concurrentOrderId}/pay`, { metode: 'QRIS_SIMULASI' }),
+    ])
+    const concurrentPaymentResults = await Promise.all(
+      concurrentPayments.map(async (response) => ({
+        status: response.status,
+        body: await response.json(),
+      })),
+    )
+    assert.deepEqual(
+      concurrentPaymentResults.map((result) => result.status).sort(),
+      [200, 409],
+    )
+    assert.equal(await Payment.countDocuments({ order: concurrentOrderId }), 1)
+    assert.equal(await Point.countDocuments({
+      user: fixture.user._id,
+      order: concurrentOrderId,
+      tipe: 'keluar',
+    }), 1)
+    assert.equal((await User.findById(fixture.user._id)).poin, 25000)
+
     const staleCreatedAt = new Date(Date.now() - orderPaymentWindowMs - 1000)
     await Order.collection.updateOne(
       { _id: new mongoose.Types.ObjectId(winningOrder.id) },
@@ -408,7 +438,7 @@ const testConcurrentSeatBooking = async () => {
     )
     assert.equal(expiredPayment.status, 409)
     assert.equal(await Payment.countDocuments({ order: winningOrder.id }), 0)
-    report('denah, promo, rollback, pembayaran, pembatalan, poin, dan kedaluwarsa')
+    report('denah, promo, rollback, pembayaran bersamaan, pembatalan, poin, dan kedaluwarsa')
     report('dua permintaan bersamaan hanya membuat satu pesanan untuk kursi yang sama')
   } finally {
     if (server) {
