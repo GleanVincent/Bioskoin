@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Badge, Card, Spinner } from '../components'
-import { useAuth } from '../context/useAuth'
-import { getPointHistory } from '../services/pointService'
+import { Badge, Card, Spinner } from '../components/UI'
+import { useAuth } from '../context/hooks'
+import { getPointHistory } from '../services/bookingService'
 
 const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',

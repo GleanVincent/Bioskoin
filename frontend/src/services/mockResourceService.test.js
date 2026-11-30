@@ -1,6 +1,6 @@
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { createMockResourceService } from './mockResourceService.js'
+import { createMockResourceService } from './api.js'
 
 describe('mock CRUD resource service', () => {
   afterEach(() => {

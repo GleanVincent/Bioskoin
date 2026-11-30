@@ -1,10 +1,26 @@
-import { getMovies, createMovie, updateMovie, deleteMovie } from '../services/movieService'
-import { getCinemas, createCinema, updateCinema, deleteCinema } from '../services/cinemaService'
-import { getStudios, createStudio, updateStudio, deleteStudio } from '../services/studioService'
-import { getSchedules, createSchedule, updateSchedule, deleteSchedule } from '../services/scheduleService'
-import { getPromos, createPromo, updatePromo, deletePromo } from '../services/promoService'
-import { getShowingDates } from '../data/schedules'
-import { createMoviePosterPlaceholder } from '../data/movies'
+import { createMoviePosterPlaceholder, getShowingDates } from '../data/mockData'
+import {
+  createCinema,
+  createMovie,
+  createPromo,
+  createSchedule,
+  createStudio,
+  deleteCinema,
+  deleteMovie,
+  deletePromo,
+  deleteSchedule,
+  deleteStudio,
+  getCinemas,
+  getMovies,
+  getPromos,
+  getSchedules,
+  getStudios,
+  updateCinema,
+  updateMovie,
+  updatePromo,
+  updateSchedule,
+  updateStudio,
+} from '../services/catalogService'
 
 const service = (list, create, update, remove) => ({ list, create, update, remove })
 const optionsFrom = (items, label) => items.map((item) => ({ value: item.id, label: label(item) }))

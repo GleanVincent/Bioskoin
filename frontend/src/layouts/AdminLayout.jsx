@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/useAuth'
+import { useAuth } from '../context/hooks'
 
 const adminLinks = [
   { label: 'Dashboard', path: '/admin', icon: '▦', end: true },

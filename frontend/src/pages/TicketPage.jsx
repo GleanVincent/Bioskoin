@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Button, Card, Spinner } from '../components'
+import { Button, Card, Spinner } from '../components/UI'
 import { getBookingByCode } from '../services/bookingService'
 
 const qrPattern = [

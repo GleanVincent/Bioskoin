@@ -1,8 +1,5 @@
 import { useId, useState } from 'react'
-import Button from './Button'
-import Input from './Input'
-import Modal from './Modal'
-import Spinner from './Spinner'
+import { Button, Input, Modal, Spinner } from './UI'
 
 const MAX_SOURCE_IMAGE_SIZE = 10 * 1024 * 1024
 const MAX_POSTER_SIZE = 180 * 1024

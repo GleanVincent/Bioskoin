@@ -1,6 +1,6 @@
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { getPointHistory, recordPointTransaction } from './pointService.js'
+import { getPointHistory, recordPointTransaction } from './bookingService.js'
 
 describe('mock point history', () => {
   afterEach(() => {

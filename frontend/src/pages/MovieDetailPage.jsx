@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Badge, Button, Spinner } from '../components'
-import { getMovieById } from '../services/movieService'
+import { Badge, Button, Spinner } from '../components/UI'
+import { getMovieById } from '../services/catalogService'
 
 export default function MovieDetailPage() {
   const { id } = useParams()

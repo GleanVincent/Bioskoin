@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import Input from './Input'
+import { Input } from './UI'
 
 export default function DataTable({
   columns,

@@ -1,7 +1,5 @@
-import { users as mockUsers } from '../data/users.js'
-import { mockDelay } from './mockService.js'
-import api from './api.js'
-import { getResponseData, USE_MOCK } from './serviceMode.js'
+import { users as mockUsers } from '../data/mockData.js'
+import api, { getResponseData, mockDelay, USE_MOCK } from './api.js'
 
 const ACCOUNT_KEY = 'bioskoin_accounts'
 
@@ -48,10 +46,7 @@ export const login = async (email, password) => {
       (item.password || '123456') === password,
   )
   if (!account) throw new Error('Email atau password salah')
-  return {
-    token: `mock-jwt-${account.role}-${Date.now()}`,
-    user: publicUser(account),
-  }
+  return { token: `mock-jwt-${account.role}-${Date.now()}`, user: publicUser(account) }
 }
 
 export const register = async ({ name, email, password }) => {
@@ -64,14 +59,7 @@ export const register = async ({ name, email, password }) => {
     throw new Error('Email sudah terdaftar')
   }
 
-  const account = {
-    id: `user-${Date.now()}`,
-    name: name.trim(),
-    email: normalizedEmail,
-    password,
-    role: 'pelanggan',
-    points: 0,
-  }
+  const account = { id: `user-${Date.now()}`, name: name.trim(), email: normalizedEmail, password, role: 'pelanggan', points: 0 }
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify([...accounts, account]))
   return { token: `mock-jwt-pelanggan-${Date.now()}`, user: publicUser(account) }
 }
@@ -119,3 +107,9 @@ export const logout = () => {
   localStorage.removeItem('bioskoin_token')
   localStorage.removeItem('bioskoin_user')
 }
+
+export const getUsers = () =>
+  USE_MOCK ? mockDelay(readAccounts().map(publicUser)) : getResponseData(api.get('/users'))
+
+export const getUserById = async (id) =>
+  USE_MOCK ? ((await getUsers()).find((user) => user.id === id) || null) : getResponseData(api.get(`/users/${id}`))

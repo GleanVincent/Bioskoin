@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Button, Card, Input, Spinner } from '../components'
-import { useAuth } from '../context/useAuth'
-import { useToast } from '../context/useToast'
+import { Button, Card, Input, Spinner } from '../components/UI'
+import { useAuth, useToast } from '../context/hooks'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

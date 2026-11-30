@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { GenreFilter, MovieGrid, SearchBar } from '../components'
-import { getMovies } from '../services/movieService'
+import MovieGrid from '../components/MovieGrid'
+import { SearchBar } from '../components/UI'
+import { getMovies } from '../services/catalogService'
 
 export default function MoviesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -56,7 +57,18 @@ export default function MoviesPage() {
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <SearchBar value={search} onChange={updateSearch} onSubmit={submitSearch} className="w-full sm:max-w-md" />
-        <GenreFilter genres={genres} value={genre} onChange={setGenre} />
+        <label className="flex items-center gap-3 text-sm text-slate-400">
+          <span className="shrink-0">Genre</span>
+          <select
+            aria-label="Filter genre"
+            value={genre}
+            onChange={(event) => setGenre(event.target.value)}
+            className="h-10 min-w-36 rounded-full border border-cinema-700 bg-cinema-900/90 px-4 text-slate-100 outline-none transition focus:border-blue-accent"
+          >
+            <option value="">Semua genre</option>
+            {genres.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
       </div>
 
       {error ? (

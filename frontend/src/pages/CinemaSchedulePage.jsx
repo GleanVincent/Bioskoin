@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Card, Spinner } from '../components'
-import { getCinemas } from '../services/cinemaService'
-import { getMovies } from '../services/movieService'
-import { getSchedules } from '../services/scheduleService'
+import { Button, Card, Spinner } from '../components/UI'
+import { getCinemas, getMovies, getSchedules } from '../services/catalogService'
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T00:00:00`))

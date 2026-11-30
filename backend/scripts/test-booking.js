@@ -3,25 +3,15 @@ import 'dotenv/config'
 import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import app from '../src/app.js'
-import { config } from '../src/config/env.js'
-import { connectDB } from '../src/config/db.js'
-import Cinema from '../src/models/Cinema.js'
-import Movie from '../src/models/Movie.js'
-import Order from '../src/models/Order.js'
-import Payment from '../src/models/Payment.js'
-import Point from '../src/models/Point.js'
-import Promo from '../src/models/Promo.js'
-import Schedule from '../src/models/Schedule.js'
-import Seat from '../src/models/Seat.js'
-import Studio from '../src/models/Studio.js'
-import User from '../src/models/User.js'
-import { orderPaymentWindowMs } from '../src/services/orderExpiration.js'
 import {
+  calculatePromoDiscount,
   isBookingOpen,
   isWithinBookingWindow,
+  orderPaymentWindowMs,
   validateSeatSelection,
-} from '../src/utils/bookingRules.js'
-import { calculatePromoDiscount } from '../src/utils/promo.js'
+} from '../src/booking.js'
+import { config, connectDB } from '../src/config.js'
+import { Cinema, Movie, Order, Payment, Point, Promo, Schedule, Seat, Studio, User } from '../src/models.js'
 
 const report = (name) => console.log(`LULUS: ${name}`)
 const promo = (tipe, nilai, minKursi = 1) => ({

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Card, DataTable, FormModal, Modal } from '../components'
-import { useToast } from '../context/useToast'
+import DataTable from '../components/DataTable'
+import FormModal from '../components/FormModal'
+import { Button, Card, Modal } from '../components/UI'
+import { useToast } from '../context/hooks'
 
 export default function AdminResourcePage({ config }) {
   const { notify } = useToast()

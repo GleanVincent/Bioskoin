@@ -1,29 +1,26 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { useAuth } from './context/useAuth'
-import { AdminLayout, MainLayout } from './layouts'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import HomePage from './pages/HomePage'
-import MoviesPage from './pages/MoviesPage'
-import MovieDetailPage from './pages/MovieDetailPage'
-import CinemaSchedulePage from './pages/CinemaSchedulePage'
-import MovieSchedulePage from './pages/MovieSchedulePage'
-import SeatSelectionPage from './pages/SeatSelectionPage'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import AdminDashboardPage from './admin/AdminDashboardPage'
+import AdminReadOnlyPage from './admin/AdminReadOnlyPage'
+import AdminResourcePage from './admin/AdminResourcePage'
+import { adminResourceConfigs } from './admin/adminResourceConfig'
+import { useAuth } from './context/hooks'
+import AdminLayout from './layouts/AdminLayout'
+import MainLayout from './layouts/MainLayout'
 import CheckoutPage from './pages/CheckoutPage'
-import PaymentPage from './pages/PaymentPage'
-import TicketPage from './pages/TicketPage'
+import CinemaSchedulePage from './pages/CinemaSchedulePage'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import MovieDetailPage from './pages/MovieDetailPage'
+import MovieSchedulePage from './pages/MovieSchedulePage'
+import MoviesPage from './pages/MoviesPage'
 import OrdersPage from './pages/OrdersPage'
+import PaymentPage from './pages/PaymentPage'
 import PointsPage from './pages/PointsPage'
 import ProfilePage from './pages/ProfilePage'
-import AdminDashboardPage from './admin/AdminDashboardPage'
-import AdminResourcePage from './admin/AdminResourcePage'
-import AdminReadOnlyPage from './admin/AdminReadOnlyPage'
-import { adminResourceConfigs } from './admin/adminResourceConfig'
-import { readOnlyAdminConfigs } from './admin/adminReadOnlyConfig.jsx'
-import ForbiddenPage from './pages/ForbiddenPage'
-import NotFoundPage from './pages/NotFoundPage'
-import { ProtectedRoute } from './routes/ProtectedRoute'
-import { AdminRoute } from './routes/AdminRoute'
+import RegisterPage from './pages/RegisterPage'
+import SeatSelectionPage from './pages/SeatSelectionPage'
+import StatusPage from './pages/StatusPage'
+import TicketPage from './pages/TicketPage'
 
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, isAdmin } = useAuth()
@@ -31,22 +28,30 @@ function PublicOnlyRoute({ children }) {
   return children
 }
 
+function ProtectedRoute() {
+  const { isAuthenticated } = useAuth()
+  const location = useLocation()
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  return <Outlet />
+}
+
+function AdminRoute() {
+  const { isAuthenticated, isAdmin } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAdmin) return <Navigate to="/403" replace />
+  return <Outlet />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/403" element={<ForbiddenPage />} />
-        <Route
-          path="/login"
-          element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>}
-        />
-        <Route
-          path="/register"
-          element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>}
-        />
+        <Route path="/403" element={<StatusPage code={403} />} />
+        <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+        <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
 
         <Route element={<ProtectedRoute />}>
-          <Route element={<MainLayoutWrapper />}>
+          <Route element={<MainLayout><Outlet /></MainLayout>}>
             <Route path="/" element={<HomePage />} />
             <Route path="/film" element={<MoviesPage />} />
             <Route path="/film/:id" element={<MovieDetailPage />} />
@@ -70,23 +75,14 @@ export default function App() {
             <Route path="/admin/studio" element={<AdminResourcePage key="studio" config={adminResourceConfigs.studio} />} />
             <Route path="/admin/jadwal" element={<AdminResourcePage key="jadwal" config={adminResourceConfigs.jadwal} />} />
             <Route path="/admin/promo" element={<AdminResourcePage key="promo" config={adminResourceConfigs.promo} />} />
-            <Route path="/admin/pemesanan" element={<AdminReadOnlyPage key="pemesanan" config={readOnlyAdminConfigs.pemesanan} />} />
-            <Route path="/admin/transaksi" element={<AdminReadOnlyPage key="transaksi" config={readOnlyAdminConfigs.transaksi} />} />
-            <Route path="/admin/pengguna" element={<AdminReadOnlyPage key="pengguna" config={readOnlyAdminConfigs.pengguna} />} />
+            <Route path="/admin/pemesanan" element={<AdminReadOnlyPage key="pemesanan" resource="pemesanan" />} />
+            <Route path="/admin/transaksi" element={<AdminReadOnlyPage key="transaksi" resource="transaksi" />} />
+            <Route path="/admin/pengguna" element={<AdminReadOnlyPage key="pengguna" resource="pengguna" />} />
           </Route>
         </Route>
 
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<StatusPage code={404} />} />
       </Routes>
     </BrowserRouter>
   )
 }
-
-function MainLayoutWrapper() {
-  return (
-    <MainLayout>
-      <Outlet />
-    </MainLayout>
-  )
-}
-

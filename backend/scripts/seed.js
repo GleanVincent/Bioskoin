@@ -1,15 +1,6 @@
 import mongoose from 'mongoose'
-import { connectDB } from '../src/config/db.js'
-import Cinema from '../src/models/Cinema.js'
-import Movie from '../src/models/Movie.js'
-import Order from '../src/models/Order.js'
-import Payment from '../src/models/Payment.js'
-import Point from '../src/models/Point.js'
-import Promo from '../src/models/Promo.js'
-import Schedule from '../src/models/Schedule.js'
-import Seat from '../src/models/Seat.js'
-import Studio from '../src/models/Studio.js'
-import User from '../src/models/User.js'
+import { connectDB } from '../src/config.js'
+import { Cinema, Movie, Order, Payment, Point, Promo, Schedule, Seat, Studio, User } from '../src/models.js'
 
 const reset = process.argv.includes('--reset')
 const models = [

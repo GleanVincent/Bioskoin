@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Badge, Button, Card, MovieGrid, SearchBar, Spinner } from '../components'
-import { getMovies } from '../services/movieService'
-import { getPromos } from '../services/promoService'
-import { useAuth } from '../context/useAuth'
+import MovieGrid from '../components/MovieGrid'
+import { Badge, Button, Card, SearchBar, Spinner } from '../components/UI'
+import { useAuth } from '../context/hooks'
+import { getMovies, getPromos } from '../services/catalogService'
 
 export default function HomePage() {
   const { user } = useAuth()

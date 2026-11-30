@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card } from '../components'
-import { getMovies } from '../services/movieService'
+import { Card } from '../components/UI'
+import { getUsers } from '../services/authService'
 import { getAdminBookings } from '../services/bookingService'
-import { getUsers } from '../services/userService'
+import { getMovies } from '../services/catalogService'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
   style: 'currency',

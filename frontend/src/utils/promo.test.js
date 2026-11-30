@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { promos } from '../data/promos.js'
+import { promos } from '../data/mockData.js'
 import { applyPromoCode, calculatePromoDiscount } from './promo.js'
 
 const now = new Date(2026, 10, 23, 12, 0, 0)

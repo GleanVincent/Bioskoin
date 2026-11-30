@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, Card, Input, Spinner } from '../components'
-import { useAuth } from '../context/useAuth'
-import { useBooking } from '../context/useBooking'
-import { useToast } from '../context/useToast'
-import { getCinemaById } from '../services/cinemaService'
-import { getMovieById } from '../services/movieService'
-import { getPromos } from '../services/promoService'
-import { getStudioById } from '../services/studioService'
+import { Badge, Button, Card, Input, Spinner } from '../components/UI'
+import { useAuth, useBooking, useToast } from '../context/hooks'
+import { getCinemaById, getMovieById, getPromos, getStudioById } from '../services/catalogService'
 import { applyPromoCode, calculatePromoDiscount, validatePromo } from '../utils/promo'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {

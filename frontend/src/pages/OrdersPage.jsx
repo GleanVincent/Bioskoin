@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Button, Card, Modal, Spinner } from '../components'
-import { useAuth } from '../context/useAuth'
-import { useToast } from '../context/useToast'
-import { cancelBooking, getBookingsByUser } from '../services/bookingService'
-import { recordPointTransaction } from '../services/pointService'
-import { USE_MOCK } from '../services/serviceMode'
+import { Badge, Button, Card, Modal, Spinner } from '../components/UI'
+import { useAuth, useToast } from '../context/hooks'
+import { USE_MOCK } from '../services/api'
+import { cancelBooking, getBookingsByUser, recordPointTransaction } from '../services/bookingService'
 import { getCancellationPoints, isScheduleInFuture } from '../utils/bookingRules'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {

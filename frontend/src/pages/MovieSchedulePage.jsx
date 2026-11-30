@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Badge, Button, Card, Spinner } from '../components'
-import { useBooking } from '../context/useBooking'
-import { getShowingDatesForBooking, getSchedules } from '../services/scheduleService'
-import { getMovieById } from '../services/movieService'
-import { getCinemas } from '../services/cinemaService'
-import { getStudios } from '../services/studioService'
+import { Badge, Button, Card, Spinner } from '../components/UI'
+import { useBooking } from '../context/hooks'
+import { getCinemas, getMovieById, getSchedules, getShowingDatesForBooking, getStudios } from '../services/catalogService'
 import { isBookingOpen } from '../utils/bookingRules'
 
 const formatDateParts = (date) => {

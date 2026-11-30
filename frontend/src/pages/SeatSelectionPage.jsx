@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Badge, Button, Spinner } from '../components'
-import { useBooking } from '../context/useBooking'
-import { getShowingDatesForBooking, getSchedules, getScheduleById } from '../services/scheduleService'
-import { getStudioById, getStudios } from '../services/studioService'
-import { getCinemaById } from '../services/cinemaService'
-import { getMovieById } from '../services/movieService'
+import { Badge, Button, Spinner } from '../components/UI'
+import { useBooking } from '../context/hooks'
 import { getBookedSeats } from '../services/bookingService'
+import {
+  getCinemaById,
+  getMovieById,
+  getScheduleById,
+  getSchedules,
+  getShowingDatesForBooking,
+  getStudioById,
+  getStudios,
+} from '../services/catalogService'
 import { isBookingOpen } from '../utils/bookingRules'
 
 const rows = 'ABCDEFGH'.split('')
