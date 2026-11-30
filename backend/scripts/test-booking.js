@@ -449,6 +449,7 @@ const testConcurrentSeatBooking = async () => {
 
     const cleanup = []
     if (fixture.user) {
+      cleanup.push(Payment.deleteMany({ user: fixture.user._id }))
       cleanup.push(Point.deleteMany({ user: fixture.user._id }))
       cleanup.push(User.deleteOne({ _id: fixture.user._id }))
     }

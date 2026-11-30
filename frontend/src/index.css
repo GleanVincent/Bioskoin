@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Midnight navy surfaces */
+  --color-cinema-950: #0B111B;
+  --color-cinema-900: #121B29;
+  --color-cinema-800: #182334;
+  --color-cinema-700: #213047;
+
+  /* Electric sky-blue primary accents */
+  --color-blue-accent: #2E96F3;
+  --color-blue-accent-soft: #2281D8;
+
+  /* Seat map states */
+  --color-seat-available: #193760;
+  --color-seat-available-hover: #234B82;
+  --color-seat-selected: #2E96F3;
+  --color-seat-booked: #171F2C;
+
+  /* Semantic accents */
+  --color-gold-400: #FBBF24;
+  --color-gold-500: #F59E0B;
+  --color-gold-600: #D97706;
+  --color-danger-500: #EF4444;
+  --color-success-500: #22C55E;
+
+  /* Blue scale tuned to electric sky-blue */
+  --color-blue-50: #EFF8FF;
+  --color-blue-100: #DCEEFF;
+  --color-blue-200: #B4DCFF;
+  --color-blue-300: #66B9FF;
+  --color-blue-400: #46A7FA;
+  --color-blue-500: #2E96F3;
+  --color-blue-600: #1D7CD8;
+  --color-blue-700: #1862AD;
+  --color-blue-800: #164C86;
+  --color-blue-900: #133963;
+  --color-blue-950: #0D223D;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color-scheme: dark;
+  color: #F8FAFC;
+  background: #0B111B;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 75% 40% at 50% -8%, rgba(46, 150, 243, 0.11), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 85% 20%, rgba(25, 55, 96, 0.18), transparent 70%),
+    #0B111B;
+  color: #F8FAFC;
+}
+
+.cinema-active-pill {
+  border-color: #2E96F3;
+  background: radial-gradient(ellipse at 50% 110%, rgba(46, 150, 243, 0.36), rgba(16, 26, 43, 0.96) 72%);
+  box-shadow: 0 0 22px rgba(46, 150, 243, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}

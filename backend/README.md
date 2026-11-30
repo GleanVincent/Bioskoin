@@ -59,6 +59,19 @@ Untuk menghapus seluruh koleksi BIOSKOIN lokal lalu mengisi ulang data demo, jal
 
 Health check: `http://localhost:5000/api/health`.
 
+## Audit dan pembersihan database lokal
+
+Jalankan dari root repository:
+
+```powershell
+npm --prefix backend run cleanup
+npm --prefix backend run cleanup -- --execute
+```
+
+Tanpa argumen, skrip `src/scripts/cleanup.js` berjalan dalam mode `--dry-run` dan hanya menampilkan rencana serta hasil audit. `--execute` hanya diizinkan untuk MongoDB lokal dengan `NODE_ENV` non-production. Hentikan server API dan buat backup database sebelum menjalankannya.
+
+Mode eksekusi menghapus pembayaran dan riwayat poin yang kehilangan referensi wajib, serta kursi dari jadwal yang sudah tidak ada. Order menunggu pembayaran lebih dari 15 menit diubah menjadi `kedaluwarsa`; kursi yang tertinggal pada order batal/kedaluwarsa atau order yang hilang dilepas kembali. Duplikat, order yatim, dan data tidak terpakai lainnya hanya dilaporkan untuk peninjauan manual, tidak dihapus otomatis. Skrip menampilkan jumlah penghapusan/perubahan per koleksi dan menjalankan audit ulang setelah eksekusi.
+
 ## Autentikasi dan keamanan
 
 Endpoint bertanda **Admin** memerlukan Bearer token dengan role `admin`; endpoint bertanda **Pelanggan** memerlukan role `pelanggan`. Endpoint pemilik hanya menerima resource milik token tersebut. Sebagian endpoint baca bersifat publik.
