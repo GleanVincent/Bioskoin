@@ -3,6 +3,7 @@ import DataTable from '../components/DataTable'
 import FormModal from '../components/FormModal'
 import { Button, Card, Modal } from '../components/UI'
 import { useToast } from '../context/hooks'
+import { USE_MOCK } from '../services/api'
 
 export default function AdminResourcePage({ config }) {
   const { notify } = useToast()
@@ -134,7 +135,7 @@ export default function AdminResourcePage({ config }) {
           </div>
         }
       >
-        <p className="text-slate-300">Data <strong>{deleting?.title || deleting?.name || deleting?.code || deleting?.id}</strong> akan dihapus permanen dari data mock lokal.</p>
+        <p className="text-slate-300">Data <strong>{deleting?.title || deleting?.name || deleting?.code || deleting?.id}</strong> {USE_MOCK ? 'akan dihapus permanen dari data mock lokal.' : 'akan dihapus permanen.'}</p>
         {deleteError && <p role="alert" className="mt-3 text-sm text-red-300">{deleteError}</p>}
       </Modal>
     </div>

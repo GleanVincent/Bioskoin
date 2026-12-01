@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { Button, Input, Modal, Spinner } from './UI'
 
 const MAX_SOURCE_IMAGE_SIZE = 10 * 1024 * 1024
-const MAX_POSTER_SIZE = 180 * 1024
+const MAX_POSTER_SIZE = 150 * 1024
 const acceptedImageTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 const encodePoster = async (file) => {

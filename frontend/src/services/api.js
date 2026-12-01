@@ -16,8 +16,25 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && typeof localStorage !== 'undefined') {
+    const status = error.response?.status
+    const requestUrl = String(error.config?.url || '')
+    const isAuthAttempt = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register')
+    if (status === 401 && !isAuthAttempt && typeof localStorage !== 'undefined') {
       localStorage.removeItem('bioskoin_token')
+      localStorage.removeItem('bioskoin_user')
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('bioskoin:unauthorized'))
+      }
+    }
+    const serverMessage = error.response?.data?.message
+    if (serverMessage) {
+      const wrappedError = new Error(serverMessage)
+      wrappedError.status = status
+      wrappedError.response = error.response
+      return Promise.reject(wrappedError)
+    }
+    if (!error.response && error.message === 'Network Error') {
+      return Promise.reject(new Error('Tidak dapat terhubung ke server backend. Pastikan server berjalan.'))
     }
     return Promise.reject(error)
   },

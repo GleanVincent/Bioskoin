@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Badge, Button, Spinner } from '../components/UI'
+import { Badge, Button, Modal, Spinner } from '../components/UI'
 import { useBooking } from '../context/hooks'
+import { createMoviePosterPlaceholder } from '../data/mockData'
 import { getBookedSeats } from '../services/bookingService'
 import {
   getCinemaById,
@@ -13,9 +14,6 @@ import {
   getStudios,
 } from '../services/catalogService'
 import { isBookingOpen } from '../utils/bookingRules'
-
-const rows = 'ABCDEFGH'.split('')
-const columns = Array.from({ length: 10 }, (_, index) => index + 1)
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -43,6 +41,7 @@ export default function SeatSelectionPage() {
     toggleSeat,
   } = useBooking()
   const [result, setResult] = useState({ id: null, details: null, error: '' })
+  const [trailerOpen, setTrailerOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -112,6 +111,11 @@ export default function SeatSelectionPage() {
 
   const { schedule, studio, cinema, movie, bookedSeats, movieSchedules, studios, dates } = details
   const sameDaySchedules = movieSchedules.filter((item) => item.date === schedule.date)
+  const rowCount = Math.min(26, Math.max(1, Number(studio.rows) || 8))
+  const colCount = Math.min(30, Math.max(1, Number(studio.seatsPerRow) || 10))
+  const rows = Array.from({ length: rowCount }, (_, index) => String.fromCharCode(65 + index))
+  const columns = Array.from({ length: colCount }, (_, index) => index + 1)
+  const posterSrc = movie.posterUrl || createMoviePosterPlaceholder(movie.title)
 
   const handleDateClick = (date) => {
     if (date === schedule.date) return
@@ -168,13 +172,27 @@ export default function SeatSelectionPage() {
           <section className="flex flex-col gap-5 sm:flex-row">
             <div className="relative mx-auto w-32 shrink-0 sm:mx-0 sm:w-36">
               <img
-                src={movie.posterUrl}
+                src={posterSrc}
                 alt={`Poster film ${movie.title}`}
                 className="aspect-[2/3] w-full rounded-2xl border border-white/10 object-cover shadow-2xl shadow-black/60"
               />
-              <span className="absolute -bottom-2.5 left-1/2 grid h-8 w-8 -translate-x-1/2 place-items-center rounded-full bg-blue-accent text-[11px] font-bold text-white shadow-[0_0_16px_rgba(46,150,243,0.65)]">
-                {movie.rating}
-              </span>
+              {movie.trailerKey ? (
+                <button
+                  type="button"
+                  onClick={() => setTrailerOpen(true)}
+                  aria-label="Putar trailer YouTube"
+                  title="Tonton trailer"
+                  className="absolute -bottom-3 left-1/2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full bg-blue-accent text-white shadow-[0_0_18px_rgba(46,150,243,0.7)] transition hover:scale-105 hover:bg-blue-400"
+                >
+                  <svg viewBox="0 0 24 24" className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </button>
+              ) : (
+                <span className="absolute -bottom-2.5 left-1/2 grid h-8 min-w-8 -translate-x-1/2 place-items-center rounded-full bg-blue-accent px-2 text-[11px] font-bold text-white shadow-[0_0_16px_rgba(46,150,243,0.65)]">
+                  {typeof movie.rating === 'number' ? `★ ${movie.rating}` : movie.rating}
+                </span>
+              )}
             </div>
 
             <div className="min-w-0 flex-1 pt-0.5">
@@ -346,7 +364,10 @@ export default function SeatSelectionPage() {
 
           <div className="overflow-x-auto pb-2" aria-label="Denah kursi, geser untuk melihat semua kursi">
             <div className="mx-auto w-max">
-              <div className="grid grid-cols-[1.5rem_repeat(10,minmax(1.85rem,2.35rem))_1.5rem] gap-x-1.5 gap-y-2.5 sm:grid-cols-[1.75rem_repeat(10,minmax(2.1rem,2.5rem))_1.75rem] sm:gap-x-2">
+              <div
+                className="grid gap-x-1.5 gap-y-2.5 sm:gap-x-2"
+                style={{ gridTemplateColumns: `1.6rem repeat(${colCount}, minmax(2rem, 2.45rem)) 1.6rem` }}
+              >
                 {rows.map((row) => (
                   <div key={row} className="contents">
                     <span className="grid place-items-center text-xs font-semibold text-slate-400">{row}</span>
@@ -389,6 +410,20 @@ export default function SeatSelectionPage() {
           <p className="mt-3 text-center text-xs text-slate-500">Geser denah ke samping jika sebagian kursi tidak terlihat.</p>
         </section>
       </div>
+
+      <Modal open={trailerOpen} onClose={() => setTrailerOpen(false)} title={`Trailer — ${movie.title}`}>
+        {movie.trailerKey && (
+          <div className="aspect-video overflow-hidden rounded-xl bg-black">
+            <iframe
+              title={`Trailer ${movie.title}`}
+              src={`https://www.youtube.com/embed/${movie.trailerKey}?autoplay=1`}
+              className="h-full w-full"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

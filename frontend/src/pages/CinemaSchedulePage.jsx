@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Card, Spinner } from '../components/UI'
+import { useBooking } from '../context/hooks'
 import { getCinemas, getMovies, getSchedules } from '../services/catalogService'
+import { isBookingOpen } from '../utils/bookingRules'
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T00:00:00`))
@@ -14,6 +16,8 @@ const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
 
 export default function CinemaSchedulePage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { selectSchedule } = useBooking()
   const [movies, setMovies] = useState([])
   const [cinemas, setCinemas] = useState([])
   const [schedules, setSchedules] = useState([])
@@ -26,7 +30,7 @@ export default function CinemaSchedulePage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getMovies(), getCinemas(), getSchedules()])
+    Promise.all([getMovies(), getCinemas(), getSchedules({ includeTmdb: true })])
       .then(([movieData, cinemaData, scheduleData]) => {
         if (!active) return
         setMovies(movieData)
@@ -104,16 +108,30 @@ export default function CinemaSchedulePage() {
                     {dailySchedules.map((schedule) => {
                       const movie = movies.find((item) => item.id === schedule.movieId)
                       const selected = schedule.id === selectedSchedule
+                      const open = isBookingOpen(schedule)
                       return (
                         <Card key={schedule.id} className={`p-4 transition ${selected ? 'cinema-active-pill' : ''}`}>
-                          <p className="font-semibold">{movie?.title}</p>
-                          <p className="mt-1 text-sm text-slate-400">{cinemas.find((item) => item.id === schedule.cinemaId)?.name}</p>
+                          <p className="font-semibold">{movie?.title || schedule.movie?.title || 'Film'}</p>
+                          <p className="mt-1 text-sm text-slate-400">
+                            {cinemas.find((item) => item.id === schedule.cinemaId)?.name}
+                            {schedule.studio?.name ? ` · ${schedule.studio.name}` : ''}
+                          </p>
                           <div className="mt-4 flex items-center justify-between gap-3">
                             <span className="text-lg font-bold">{schedule.time}</span>
                             <span className="text-sm text-slate-400">{formatPrice(schedule.price)}</span>
                           </div>
-                          <Button variant={selected ? 'primary' : 'secondary'} size="sm" className="mt-4 w-full" onClick={() => setSelectedSchedule(schedule.id)}>
-                            {selected ? 'Jadwal dipilih' : 'Pilih jadwal'}
+                          <Button
+                            variant={selected ? 'primary' : 'secondary'}
+                            size="sm"
+                            disabled={!open}
+                            className="mt-4 w-full"
+                            onClick={() => {
+                              setSelectedSchedule(schedule.id)
+                              selectSchedule(schedule)
+                              navigate(`/jadwal/${schedule.id}/kursi`)
+                            }}
+                          >
+                            {!open ? 'Pemesanan ditutup' : 'Pilih kursi'}
                           </Button>
                         </Card>
                       )

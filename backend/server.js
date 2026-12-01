@@ -1,6 +1,7 @@
-import { expirePendingOrders } from './src/booking.js'
-import { config, connectDB } from './src/config.js'
 import app from './src/app.js'
+import { connectDB } from './src/config/db.js'
+import { config } from './src/config/env.js'
+import { expirePendingOrders } from './src/services/orderExpiration.js'
 
 const expireOrders = () => {
   expirePendingOrders().catch((error) => {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Input, Spinner } from '../components/UI'
 import { useAuth, useToast } from '../context/hooks'
+import { USE_MOCK } from '../services/api'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -88,7 +89,7 @@ export default function LoginPage() {
 
         <div className="mt-5 rounded-xl border border-cinema-700/70 bg-cinema-950/70 p-3 text-xs text-slate-400">
           <p>Pelanggan: pelanggan@mail.com / 123456</p>
-          <p className="mt-1">Admin: admin@mail.com / 123456</p>
+          <p className="mt-1">Admin: admin@mail.com / {USE_MOCK ? '123456' : 'admin123'}</p>
         </div>
       </section>
     </main>

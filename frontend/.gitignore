@@ -1,4 +1,4 @@
- ko# Logs
+ko# Logs
 logs
 *.log
 npm-debug.log*

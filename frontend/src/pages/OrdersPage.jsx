@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Badge, Button, Card, Modal, Spinner } from '../components/UI'
-import { useAuth, useToast } from '../context/hooks'
+import { useAuth, useBooking, useToast } from '../context/hooks'
 import { USE_MOCK } from '../services/api'
 import { cancelBooking, getBookingsByUser, recordPointTransaction } from '../services/bookingService'
-import { getCancellationPoints, isScheduleInFuture } from '../utils/bookingRules'
+import { getCancellationPoints, isBookingOpen, isScheduleInFuture } from '../utils/bookingRules'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -13,13 +13,17 @@ const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
 }).format(price || 0)
 
 const statusPresentation = {
+  menunggu_pembayaran: { label: 'Menunggu Pembayaran', tone: 'gold' },
   dibayar: { label: 'Dibayar', tone: 'success' },
   dibatalkan: { label: 'Dibatalkan', tone: 'danger' },
+  kedaluwarsa: { label: 'Kedaluwarsa', tone: 'danger' },
   selesai: { label: 'Selesai', tone: 'neutral' },
 }
 
 export default function OrdersPage() {
-  const { user, updatePoints } = useAuth()
+  const navigate = useNavigate()
+  const { user, updatePoints, refreshUser } = useAuth()
+  const { setCheckoutDraft } = useBooking()
   const { notify } = useToast()
   const [bookings, setBookings] = useState([])
   const [cancelTarget, setCancelTarget] = useState(null)
@@ -43,17 +47,19 @@ export default function OrdersPage() {
     setActionError('')
     try {
       const result = await cancelBooking(cancelTarget)
-      updatePoints(result.refundedPoints)
       if (USE_MOCK) {
+        updatePoints(result.refundedPoints)
         recordPointTransaction({
           userId: user.id,
           amount: result.refundedPoints,
           description: `Pengembalian 50% pembatalan tiket ${cancelTarget.code}`,
           bookingCode: cancelTarget.code,
         })
+      } else {
+        await refreshUser()
       }
       setBookings((current) => current.map((booking) =>
-        booking.code === cancelTarget.code ? result.booking : booking,
+        (booking.id === cancelTarget.id || booking.code === cancelTarget.code) ? result.booking : booking,
       ))
       setCancelTarget(null)
       notify(`${result.refundedPoints.toLocaleString('id-ID')} poin dikembalikan ke saldo Anda.`, 'success')
@@ -113,6 +119,29 @@ export default function OrdersPage() {
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {booking.status === 'menunggu_pembayaran' && isBookingOpen(booking.schedule) && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setCheckoutDraft({
+                          existingOrderId: booking.id,
+                          userId: user.id,
+                          movie: booking.movie,
+                          cinema: booking.cinema,
+                          studio: booking.studio,
+                          schedule: booking.schedule,
+                          seats: booking.seats,
+                          subtotal: booking.subtotal,
+                          promoDiscount: booking.promoDiscount,
+                          pointsUsed: booking.pointsUsed,
+                          total: booking.total,
+                        })
+                        navigate('/pembayaran')
+                      }}
+                    >
+                      Bayar Sekarang
+                    </Button>
+                  )}
                   {canViewTicket && <Link to={`/tiket/${booking.code}`}><Button variant="secondary" size="sm">Lihat E-Ticket</Button></Link>}
                   {canCancel && (
                     <Button
@@ -150,7 +179,7 @@ export default function OrdersPage() {
             <div className="mt-4 rounded-lg border border-blue-accent/30 bg-blue-accent/10 p-4">
               <p className="text-sm text-slate-300">Pengembalian 50% harga tiket</p>
               <p className="mt-1 text-2xl font-bold text-blue-300">
-                {getCancellationPoints(cancelTarget.subtotal ?? cancelTarget.total).toLocaleString('id-ID')} poin BIOSKOIN
+                {getCancellationPoints(USE_MOCK ? (cancelTarget.subtotal ?? cancelTarget.total) : cancelTarget.total).toLocaleString('id-ID')} poin BIOSKOIN
               </p>
               <p className="mt-2 text-xs text-slate-400">Poin tidak dapat ditukar menjadi uang.</p>
             </div>

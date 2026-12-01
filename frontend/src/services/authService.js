@@ -103,13 +103,33 @@ export const updateMockPoints = (userId, points) => {
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts))
 }
 
+export const getMe = async () => {
+  if (!USE_MOCK) return getResponseData(api.get('/auth/me'))
+  return getStoredUser()
+}
+
 export const logout = () => {
   localStorage.removeItem('bioskoin_token')
   localStorage.removeItem('bioskoin_user')
 }
 
-export const getUsers = () =>
-  USE_MOCK ? mockDelay(readAccounts().map(publicUser)) : getResponseData(api.get('/users'))
+const normalizeAdminUser = (user) => ({
+  id: user.id,
+  name: user.name ?? user.nama,
+  email: user.email,
+  role: user.role,
+  points: user.points ?? user.poin ?? 0,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
+})
 
-export const getUserById = async (id) =>
-  USE_MOCK ? ((await getUsers()).find((user) => user.id === id) || null) : getResponseData(api.get(`/users/${id}`))
+export const getUsers = async () => {
+  if (USE_MOCK) return mockDelay(readAccounts().map(publicUser))
+  const users = await getResponseData(api.get('/admin/users'))
+  return (Array.isArray(users) ? users : []).map(normalizeAdminUser)
+}
+
+export const getUserById = async (id) => {
+  const users = await getUsers()
+  return users.find((user) => user.id === id) || null
+}

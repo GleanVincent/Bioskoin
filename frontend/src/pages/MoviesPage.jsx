@@ -2,61 +2,106 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import MovieGrid from '../components/MovieGrid'
 import { SearchBar } from '../components/UI'
-import { getMovies } from '../services/catalogService'
+import { getMovies, getUpcomingMovies, searchTmdbMovies } from '../services/catalogService'
 
 export default function MoviesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [movies, setMovies] = useState([])
+  const [nowPlaying, setNowPlaying] = useState([])
+  const [upcoming, setUpcoming] = useState([])
+  const [searchState, setSearchState] = useState({ query: '', items: null })
   const [genre, setGenre] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const search = searchParams.get('q') || ''
+  const activeTab = searchParams.get('tab') === 'upcoming' ? 'upcoming' : 'now_playing'
+
   useEffect(() => {
     let active = true
-    getMovies()
-      .then((data) => { if (active) setMovies(data) })
+    Promise.all([getMovies(), getUpcomingMovies()])
+      .then(([playingData, upcomingData]) => {
+        if (!active) return
+        setNowPlaying(playingData.filter((movie) => movie.status !== 'nonaktif'))
+        setUpcoming(upcomingData)
+      })
       .catch(() => { if (active) setError('Daftar film gagal dimuat. Coba muat ulang halaman.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
 
-  const search = searchParams.get('q') || ''
+  useEffect(() => {
+    let active = true
+    const q = search.trim()
+    if (!q) return undefined
+    searchTmdbMovies(q)
+      .then((items) => { if (active) setSearchState({ query: q, items }) })
+      .catch(() => { if (active) setSearchState({ query: q, items: null }) })
+    return () => { active = false }
+  }, [search])
+
+  const trimmedQuery = search.trim()
+  const searchResults = trimmedQuery && searchState.query === trimmedQuery ? searchState.items : null
+
+  const sourceList = useMemo(
+    () => (trimmedQuery
+      ? (searchResults ?? [...nowPlaying, ...upcoming])
+      : (activeTab === 'upcoming' && upcoming.length ? upcoming : nowPlaying)),
+    [activeTab, nowPlaying, searchResults, trimmedQuery, upcoming],
+  )
 
   const genres = useMemo(
-    () => [...new Set(movies.flatMap((movie) => movie.genre))].sort((a, b) => a.localeCompare(b)),
-    [movies],
+    () => [...new Set(sourceList.flatMap((movie) => movie.genre))].sort((a, b) => a.localeCompare(b)),
+    [sourceList],
   )
+
   const filteredMovies = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('id-ID')
-    return movies.filter((movie) =>
-      (!query || movie.title.toLocaleLowerCase('id-ID').includes(query)) &&
+    const query = trimmedQuery.toLocaleLowerCase('id-ID')
+    return sourceList.filter((movie) =>
+      (!query || movie.title.toLocaleLowerCase('id-ID').includes(query) || searchResults) &&
       (!genre || movie.genre.includes(genre)),
     )
-  }, [genre, movies, search])
+  }, [genre, searchResults, sourceList, trimmedQuery])
 
-  const submitSearch = (query) => {
+  const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams)
-    if (query) next.set('q', query)
-    else next.delete('q')
-    setSearchParams(next, { replace: true })
-  }
-
-  const updateSearch = (query) => {
-    const next = new URLSearchParams(searchParams)
-    if (query) next.set('q', query)
-    else next.delete('q')
+    if (value) next.set(key, value)
+    else next.delete(key)
     setSearchParams(next, { replace: true })
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-7 md:px-6 md:py-10">
-      <header className="mb-7">
-        <p className="text-sm text-blue-300">Temukan film favorit</p>
-        <h1 className="mt-1 text-2xl font-bold md:text-3xl">Daftar Film</h1>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-blue-300">Katalog Film Indonesia</p>
+          <h1 className="mt-1 text-2xl font-bold md:text-3xl">Daftar Film</h1>
+        </div>
+        {!trimmedQuery && upcoming.length > 0 && (
+          <div className="inline-flex rounded-full border border-white/[0.08] bg-cinema-900/90 p-1">
+            {[
+              { id: 'now_playing', label: 'Sedang Tayang' },
+              { id: 'upcoming', label: 'Akan Tayang' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => { setGenre(''); updateParam('tab', tab.id === 'upcoming' ? 'upcoming' : '') }}
+                className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${activeTab === tab.id ? 'cinema-active-pill text-white' : 'border-transparent text-slate-400 hover:text-white'}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <SearchBar value={search} onChange={updateSearch} onSubmit={submitSearch} className="w-full sm:max-w-md" />
+        <SearchBar
+          value={search}
+          onChange={(q) => updateParam('q', q)}
+          onSubmit={(q) => updateParam('q', q)}
+          className="w-full sm:max-w-md"
+        />
         <label className="flex items-center gap-3 text-sm text-slate-400">
           <span className="shrink-0">Genre</span>
           <select

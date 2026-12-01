@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../components/UI'
+import { USE_MOCK } from '../services/api'
 import { getUsers } from '../services/authService'
-import { getAdminBookings } from '../services/bookingService'
+import { getAdminBookings, getAdminStats } from '../services/bookingService'
 import { getMovies } from '../services/catalogService'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
@@ -27,23 +28,42 @@ const metricsConfig = [
 
 export default function AdminDashboardPage() {
   const [metrics, setMetrics] = useState({ movies: 0, todayOrders: 0, revenue: 0, users: 0 })
+  const [bestSeller, setBestSeller] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    Promise.all([getMovies(), getAdminBookings(), getUsers()])
-      .then(([movies, bookings, users]) => {
-        if (!active) return
-        const today = localDateKey(new Date())
-        setMetrics({
-          movies: movies.length,
-          todayOrders: bookings.filter((booking) => localDateKey(new Date(booking.createdAt)) === today).length,
-          revenue: bookings
-            .filter((booking) => booking.status !== 'dibatalkan')
-            .reduce((total, booking) => total + Number(booking.total || 0), 0),
-          users: users.length,
+    const loadDashboard = USE_MOCK
+      ? Promise.all([getMovies(), getAdminBookings(), getUsers()]).then(([movies, bookings, users]) => {
+          const today = localDateKey(new Date())
+          return {
+            metrics: {
+              movies: movies.length,
+              todayOrders: bookings.filter((booking) => localDateKey(new Date(booking.createdAt)) === today).length,
+              revenue: bookings
+                .filter((booking) => booking.status !== 'dibatalkan')
+                .reduce((total, booking) => total + Number(booking.total || 0), 0),
+              users: users.length,
+            },
+            bestSeller: null,
+          }
         })
+      : getAdminStats().then((stats) => ({
+          metrics: {
+            movies: stats.totalFilm || 0,
+            todayOrders: stats.pemesananHariIni || 0,
+            revenue: stats.totalPendapatan || 0,
+            users: stats.totalPengguna || 0,
+          },
+          bestSeller: stats.filmTerlaris || null,
+        }))
+
+    loadDashboard
+      .then((result) => {
+        if (!active) return
+        setMetrics(result.metrics)
+        setBestSeller(result.bestSeller)
       })
       .catch((loadError) => { if (active) setError(loadError.message || 'Ringkasan dashboard gagal dimuat.') })
       .finally(() => { if (active) setLoading(false) })
@@ -76,6 +96,18 @@ export default function AdminDashboardPage() {
           </Card>
         ))}
       </div>
+
+      {bestSeller && (
+        <Card className="mt-6 flex flex-wrap items-center justify-between gap-4 border-blue-accent/30 bg-blue-accent/5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">Film Terlaris</p>
+            <p className="mt-1 text-lg font-bold text-white">{bestSeller.judul}</p>
+          </div>
+          <p className="text-sm text-slate-300">
+            <strong className="text-blue-300">{bestSeller.jumlahTiket}</strong> tiket · {bestSeller.jumlahPemesanan} pesanan dibayar
+          </p>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <h2 className="text-lg font-bold">Akses Cepat</h2>

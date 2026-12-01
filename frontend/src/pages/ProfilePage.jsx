@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Card, Input, Spinner } from '../components/UI'
 import { useAuth, useToast } from '../context/hooks'
+import { USE_MOCK } from '../services/api'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -67,7 +68,7 @@ export default function ProfilePage() {
         newPassword: passwords.newPassword,
       })
       setPasswords({ currentPassword: '', newPassword: '', confirmation: '' })
-      setPasswordMessage('Password mock berhasil diganti.')
+      setPasswordMessage('Password berhasil diganti.')
       notify('Password berhasil diganti.', 'success')
     } catch (error) {
       setPasswordError(error.message || 'Password gagal diganti.')
@@ -108,7 +109,9 @@ export default function ProfilePage() {
             {passwordLoading ? <Spinner label="Memperbarui..." size="sm" /> : 'Ganti password'}
           </Button>
         </form>
-        <p className="mt-4 text-xs text-slate-500">Akun dan password disimpan sebagai data mock lokal untuk keperluan demo.</p>
+        {USE_MOCK && (
+          <p className="mt-4 text-xs text-slate-500">Akun dan password disimpan sebagai data mock lokal untuk keperluan demo.</p>
+        )}
       </Card>
     </div>
   )

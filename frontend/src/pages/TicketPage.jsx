@@ -81,11 +81,23 @@ export default function TicketPage() {
       </div>
       <Card className="overflow-hidden p-0">
         <div className="border-b border-dashed border-cinema-700 bg-cinema-800/60 p-5 text-center">
-          <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase ${booking.status === 'dibatalkan' ? 'bg-red-500/10 text-red-300' : 'bg-green-500/10 text-green-300'}`}>
-            {booking.status === 'dibatalkan' ? 'Dibatalkan' : 'Dibayar · Simulasi'}
-          </span>
+          {(() => {
+            const ticketStatusMap = {
+              dibayar: { label: 'Dibayar · Simulasi', style: 'bg-green-500/10 text-green-300' },
+              selesai: { label: 'Selesai', style: 'bg-slate-500/20 text-slate-300' },
+              menunggu_pembayaran: { label: 'Menunggu Pembayaran', style: 'bg-amber-500/15 text-amber-300' },
+              dibatalkan: { label: 'Dibatalkan', style: 'bg-red-500/10 text-red-300' },
+              kedaluwarsa: { label: 'Kedaluwarsa', style: 'bg-red-500/10 text-red-300' },
+            }
+            const statusView = ticketStatusMap[booking.status] || ticketStatusMap.dibayar
+            return (
+              <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase ${statusView.style}`}>
+                {statusView.label}
+              </span>
+            )
+          })()}
           <h2 className="mt-3 text-xl font-bold">{booking.movie.title}</h2>
-          <p className="mt-1 text-sm text-slate-400">{booking.movie.genre.join(' · ')}</p>
+          <p className="mt-1 text-sm text-slate-400">{booking.movie.genre?.length ? booking.movie.genre.join(' · ') : 'Tiket BIOSKOIN'}</p>
         </div>
 
         <div className="grid gap-6 p-5 sm:grid-cols-[1fr_auto] sm:p-7">

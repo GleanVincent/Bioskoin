@@ -40,13 +40,26 @@ export const calculatePromoDiscount = (promo, subtotal, seatCount) => {
 
 export const validatePromo = (promo, { seatCount, now = new Date() }) => {
   if (!promo) return { valid: false, message: 'Kode promo tidak ditemukan.' }
+  if (promo.active === false) return { valid: false, message: 'Promo sedang tidak aktif.' }
   const today = localDateKey(now)
 
-  if (promo.validFrom && today < promo.validFrom) {
-    return { valid: false, message: 'Promo belum berlaku.' }
+  if (promo.validFrom) {
+    if (String(promo.validFrom).includes('T')) {
+      if (now.getTime() < new Date(promo.validFrom).getTime()) {
+        return { valid: false, message: 'Promo belum berlaku.' }
+      }
+    } else if (today < promo.validFrom) {
+      return { valid: false, message: 'Promo belum berlaku.' }
+    }
   }
-  if (promo.validUntil && today > promo.validUntil) {
-    return { valid: false, message: 'Masa berlaku promo sudah berakhir.' }
+  if (promo.validUntil) {
+    if (String(promo.validUntil).includes('T')) {
+      if (now.getTime() > new Date(promo.validUntil).getTime()) {
+        return { valid: false, message: 'Masa berlaku promo sudah berakhir.' }
+      }
+    } else if (today > promo.validUntil) {
+      return { valid: false, message: 'Masa berlaku promo sudah berakhir.' }
+    }
   }
   if (seatCount < (promo.minSeats || 1)) {
     return {

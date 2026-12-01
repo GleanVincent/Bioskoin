@@ -35,4 +35,23 @@ describe('promo calculations', () => {
     assert.equal(result.valid, false)
     assert.equal(result.message, 'Promo ini minimal untuk 3 kursi.')
   })
+
+  it('validates ISO timestamp promo dates and active flag from backend', () => {
+    const isoPromo = {
+      id: 'p-iso',
+      code: 'ISO10',
+      name: 'Iso Promo',
+      type: 'discount',
+      value: 10,
+      minSeats: 1,
+      validFrom: new Date(now.getTime() - 60_000).toISOString(),
+      validUntil: new Date(now.getTime() + 60_000).toISOString(),
+      active: true,
+    }
+    assert.equal(applyPromoCode('ISO10', [isoPromo], { subtotal: 100000, seatCount: 1, now }).valid, true)
+    assert.equal(
+      applyPromoCode('ISO10', [{ ...isoPromo, active: false }], { subtotal: 100000, seatCount: 1, now }).valid,
+      false,
+    )
+  })
 })

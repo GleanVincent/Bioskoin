@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
-    "cleanup": "node scripts/cleanup.js",
+    "cleanup": "node ../src/scripts/cleanup.js",
     "test:admin": "node scripts/test-admin.js",
     "test:booking": "node scripts/test-booking.js",
     "test:security": "node scripts/test-security.js"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { USE_MOCK } from '../services/api'
 import * as authService from '../services/authService'
 import { AuthContext, BookingContext, ToastContext } from './hooks'
 
@@ -53,6 +54,44 @@ function ToastProvider({ children }) {
 function AuthProvider({ children }) {
   const [user, setUser] = useState(authService.getStoredUser)
 
+  const refreshUser = useCallback(async () => {
+    if (USE_MOCK || typeof localStorage === 'undefined' || !localStorage.getItem('bioskoin_token')) {
+      return null
+    }
+    try {
+      const freshUser = await authService.getMe()
+      if (freshUser) {
+        authService.saveCurrentUser(freshUser)
+        setUser(freshUser)
+      }
+      return freshUser
+    } catch {
+      return null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handleUnauthorized = () => setUser(null)
+    window.addEventListener('bioskoin:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('bioskoin:unauthorized', handleUnauthorized)
+  }, [])
+
+  useEffect(() => {
+    if (USE_MOCK || typeof localStorage === 'undefined' || !localStorage.getItem('bioskoin_token')) {
+      return undefined
+    }
+    let active = true
+    authService.getMe()
+      .then((freshUser) => {
+        if (!active || !freshUser) return
+        authService.saveCurrentUser(freshUser)
+        setUser(freshUser)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
   const login = async (email, password) => {
     const session = await authService.login(email, password)
     authService.saveSession(session)
@@ -102,6 +141,7 @@ function AuthProvider({ children }) {
       login,
       register,
       logout,
+      refreshUser,
       updatePoints,
       updateProfile,
       changePassword,

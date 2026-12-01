@@ -19,9 +19,9 @@ const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
 
 export default function PaymentPage() {
   const navigate = useNavigate()
-  const { user, updatePoints } = useAuth()
+  const { user, updatePoints, refreshUser } = useAuth()
   const { notify } = useToast()
-  const { checkoutDraft } = useBooking()
+  const { checkoutDraft, setCheckoutDraft } = useBooking()
   const [method, setMethod] = useState(paymentMethods[0].id)
   const [scenario, setScenario] = useState('berhasil')
   const [loading, setLoading] = useState(false)
@@ -31,7 +31,7 @@ export default function PaymentPage() {
     if (!checkoutDraft || loading) return
     setLoading(true)
     setResult(null)
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await new Promise((resolve) => setTimeout(resolve, USE_MOCK ? 2000 : 400))
 
     if (scenario === 'gagal') {
       const message = 'Pembayaran simulasi gagal. Tidak ada pesanan atau potongan poin yang disimpan.'
@@ -56,7 +56,7 @@ export default function PaymentPage() {
         ...checkoutDraft,
         paymentMethod: method,
       })
-      if (checkoutDraft.pointsUsed > 0) {
+      if (USE_MOCK && checkoutDraft.pointsUsed > 0) {
         try {
           recordPointTransaction({
             userId: user.id,
@@ -77,10 +77,16 @@ export default function PaymentPage() {
           return
         }
       }
+      if (!USE_MOCK) {
+        await refreshUser()
+      }
       setResult({ status: 'berhasil', booking })
       notify('Pembayaran berhasil. E-ticket siap digunakan.', 'success')
       navigate(`/tiket/${booking.code}`, { replace: true })
     } catch (error) {
+      if (error.orderId && !checkoutDraft.existingOrderId) {
+        setCheckoutDraft({ ...checkoutDraft, existingOrderId: error.orderId })
+      }
       if (deductedPoints) {
         try {
           updatePoints(checkoutDraft.pointsUsed)

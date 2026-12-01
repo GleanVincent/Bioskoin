@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge, Button, Card, Input, Spinner } from '../components/UI'
 import { useAuth, useBooking, useToast } from '../context/hooks'
-import { getCinemaById, getMovieById, getPromos, getStudioById } from '../services/catalogService'
+import { createMoviePosterPlaceholder } from '../data/mockData'
+import { USE_MOCK } from '../services/api'
+import { getCinemaById, getMovieById, getPromos, getStudioById, validateCheckoutPromo } from '../services/catalogService'
 import { applyPromoCode, calculatePromoDiscount, validatePromo } from '../utils/promo'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
@@ -56,21 +58,59 @@ export default function CheckoutPage() {
   const activePromoValidation = appliedPromo
     ? validatePromo(appliedPromo, { seatCount: seats.length })
     : null
-  const promoDiscount = activePromoValidation?.valid
-    ? calculatePromoDiscount(appliedPromo, subtotal, seats.length)
-    : 0
+  const promoDiscount = !USE_MOCK && appliedPromo?.serverDiscount !== undefined
+    ? appliedPromo.serverDiscount
+    : activePromoValidation?.valid
+      ? calculatePromoDiscount(appliedPromo, subtotal, seats.length)
+      : 0
   const remainingAfterPromo = Math.max(0, subtotal - promoDiscount)
   const pointsAvailable = Math.min(user?.points || 0, remainingAfterPromo)
   const effectivePointsUsed = Math.min(pointsToUse, pointsAvailable)
   const total = Math.max(0, remainingAfterPromo - effectivePointsUsed)
 
-  const handleApplyPromo = (code) => {
-    const result = applyPromoCode(code, promos, { subtotal, seatCount: seats.length })
-    setPromoCode(code.trim().toUpperCase())
-    setPromoError(!result.valid)
-    setPromoMessage(result.message)
-    setAppliedPromo(result.valid ? result.promo : null)
-    notify(result.message, result.valid ? 'success' : 'error')
+  const handleApplyPromo = async (code) => {
+    const normalized = String(code || '').trim().toUpperCase()
+    if (!normalized) {
+      setPromoCode('')
+      setPromoError(true)
+      setPromoMessage('Masukkan kode promo terlebih dahulu.')
+      setAppliedPromo(null)
+      notify('Masukkan kode promo terlebih dahulu.', 'error')
+      return
+    }
+    if (USE_MOCK) {
+      const result = applyPromoCode(normalized, promos, { subtotal, seatCount: seats.length })
+      setPromoCode(normalized)
+      setPromoError(!result.valid)
+      setPromoMessage(result.message)
+      setAppliedPromo(result.valid ? result.promo : null)
+      notify(result.message, result.valid ? 'success' : 'error')
+      return
+    }
+    try {
+      const quote = await validateCheckoutPromo({
+        scheduleId: schedule.id,
+        seats,
+        promoCode: normalized,
+        pointsToUse: 0,
+      })
+      const matched = promos.find((item) => item.code === quote.code) || {
+        id: quote.code,
+        code: quote.code,
+        name: quote.name,
+      }
+      setPromoCode(quote.code)
+      setPromoError(false)
+      setPromoMessage('Promo berhasil digunakan.')
+      setAppliedPromo({ ...matched, serverDiscount: quote.discount })
+      notify('Promo berhasil digunakan.', 'success')
+    } catch (promoApiError) {
+      setPromoCode(normalized)
+      setPromoError(true)
+      setPromoMessage(promoApiError.message || 'Kode promo tidak valid.')
+      setAppliedPromo(null)
+      notify(promoApiError.message || 'Kode promo tidak valid.', 'error')
+    }
   }
 
   const handleContinue = () => {
@@ -121,7 +161,7 @@ export default function CheckoutPage() {
           <Card>
             <h2 className="text-lg font-bold">Ringkasan Film</h2>
             <div className="mt-4 flex gap-4">
-              <img src={details?.movie?.posterUrl} alt={`Poster ${details?.movie?.title || ''}`} className="h-32 w-22 rounded-lg object-cover" />
+              <img src={details?.movie?.posterUrl || createMoviePosterPlaceholder(details?.movie?.title || 'BIOSKOIN')} alt={`Poster ${details?.movie?.title || ''}`} className="h-32 w-22 rounded-lg object-cover" />
               <div className="min-w-0">
                 <h3 className="font-semibold">{details?.movie?.title}</h3>
                 <p className="mt-1 text-sm text-slate-400">{details?.cinema?.name}</p>
@@ -174,7 +214,7 @@ export default function CheckoutPage() {
                   <span className="min-w-0">
                     <span className="block font-semibold">{promo.name}</span>
                     <span className="mt-1 block text-xs text-slate-400">{promo.description}</span>
-                    <span className="mt-1 block text-xs text-slate-500">Min. {promo.minSeats} kursi · sampai {promo.validUntil}</span>
+                    <span className="mt-1 block text-xs text-slate-500">Min. {promo.minSeats} kursi · sampai {String(promo.validUntil || '').slice(0, 10)}</span>
                   </span>
                   <Badge tone={appliedPromo?.id === promo.id ? 'success' : 'blue'}>{promo.code}</Badge>
                 </button>

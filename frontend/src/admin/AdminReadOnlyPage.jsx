@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DataTable from '../components/DataTable'
 import { Card } from '../components/UI'
+import { USE_MOCK } from '../services/api'
 import { getUsers } from '../services/authService'
 import { getAdminBookings, getTransactions } from '../services/bookingService'
 
@@ -11,13 +12,22 @@ const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
 }).format(price || 0)
 
 const statusLabels = [
+  { value: 'menunggu_pembayaran', label: 'Menunggu Pembayaran' },
   { value: 'dibayar', label: 'Dibayar' },
   { value: 'dibatalkan', label: 'Dibatalkan' },
+  { value: 'kedaluwarsa', label: 'Kedaluwarsa' },
   { value: 'selesai', label: 'Selesai' },
 ]
 
-const getUserName = (users, id) => users.find((user) => user.id === id)?.name || id || '—'
-const getUserEmail = (users, id) => users.find((user) => user.id === id)?.email || '—'
+const transactionStatusLabels = USE_MOCK
+  ? statusLabels
+  : [
+      { value: 'berhasil', label: 'Berhasil' },
+      { value: 'gagal', label: 'Gagal' },
+    ]
+
+const getUserName = (users, id, row) => row?.userName || users.find((user) => user.id === id)?.name || id || '—'
+const getUserEmail = (users, id, row) => row?.userEmail || users.find((user) => user.id === id)?.email || '—'
 
 const configs = {
   pemesanan: {
@@ -27,13 +37,13 @@ const configs = {
       const [rows, users] = await Promise.all([getAdminBookings(), getUsers()])
       return { rows, context: { users } }
     },
-    searchFields: ['code', 'status', (booking) => booking.movie.title, (booking, context) => getUserName(context.users, booking.userId)],
+    searchFields: ['code', 'status', (booking) => booking.movie.title, (booking, context) => getUserName(context.users, booking.userId, booking)],
     filterKey: 'status',
     filterLabel: 'Status',
     filterOptions: statusLabels,
     columns: [
       { key: 'code', label: 'Kode', render: (booking) => <span className="font-mono">{booking.code}</span> },
-      { key: 'userId', label: 'Pelanggan', render: (booking, context) => getUserName(context.users, booking.userId) },
+      { key: 'userId', label: 'Pelanggan', render: (booking, context) => getUserName(context.users, booking.userId, booking) },
       { key: 'movie', label: 'Film', render: (booking) => booking.movie.title },
       { key: 'seats', label: 'Kursi', render: (booking) => booking.seats.join(', ') },
       { key: 'status', label: 'Status', render: (booking) => statusLabels.find((status) => status.value === booking.status)?.label || booking.status },
@@ -47,17 +57,17 @@ const configs = {
       const [rows, users] = await Promise.all([getTransactions(), getUsers()])
       return { rows, context: { users } }
     },
-    searchFields: ['bookingCode', 'paymentMethod', 'status', 'movieTitle', (transaction, context) => getUserEmail(context.users, transaction.userId)],
+    searchFields: ['bookingCode', 'paymentMethod', 'status', 'movieTitle', (transaction, context) => getUserEmail(context.users, transaction.userId, transaction)],
     filterKey: 'status',
     filterLabel: 'Status',
-    filterOptions: statusLabels,
+    filterOptions: transactionStatusLabels,
     columns: [
       { key: 'bookingCode', label: 'Kode Pesanan' },
-      { key: 'userId', label: 'Email Pelanggan', render: (transaction, context) => getUserEmail(context.users, transaction.userId) },
+      { key: 'userId', label: 'Email Pelanggan', render: (transaction, context) => getUserEmail(context.users, transaction.userId, transaction) },
       { key: 'movieTitle', label: 'Film' },
       { key: 'paymentMethod', label: 'Metode', render: (transaction) => transaction.paymentMethod?.replace('_SIMULASI', '') || '—' },
       { key: 'amount', label: 'Nominal', render: (transaction) => formatPrice(transaction.amount) },
-      { key: 'status', label: 'Status', render: (transaction) => statusLabels.find((status) => status.value === transaction.status)?.label || transaction.status },
+      { key: 'status', label: 'Status', render: (transaction) => transactionStatusLabels.find((status) => status.value === transaction.status)?.label || transaction.status },
     ],
   },
   pengguna: {

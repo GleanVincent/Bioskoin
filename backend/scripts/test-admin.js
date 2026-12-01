@@ -3,8 +3,15 @@ import 'dotenv/config'
 import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import app from '../src/app.js'
-import { config, connectDB } from '../src/config.js'
-import { Cinema, Movie, Order, Payment, Schedule, Studio, User } from '../src/models.js'
+import { config } from '../src/config/env.js'
+import { connectDB } from '../src/config/db.js'
+import Cinema from '../src/models/Cinema.js'
+import Movie from '../src/models/Movie.js'
+import Order from '../src/models/Order.js'
+import Payment from '../src/models/Payment.js'
+import Schedule from '../src/models/Schedule.js'
+import Studio from '../src/models/Studio.js'
+import User from '../src/models/User.js'
 
 const fixture = {}
 let server

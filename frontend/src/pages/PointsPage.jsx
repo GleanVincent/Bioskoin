@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Card, Spinner } from '../components/UI'
 import { useAuth } from '../context/hooks'
+import { USE_MOCK } from '../services/api'
 import { getPointHistory } from '../services/bookingService'
 
 const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
@@ -9,19 +10,22 @@ const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
 }).format(new Date(date))
 
 export default function PointsPage() {
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    getPointHistory(user.id)
-      .then((data) => { if (active) setHistory(data) })
+    Promise.all([
+      getPointHistory(user.id),
+      !USE_MOCK ? refreshUser() : Promise.resolve(null),
+    ])
+      .then(([data]) => { if (active) setHistory(data) })
       .catch((loadError) => { if (active) setError(loadError.message || 'Riwayat poin gagal dimuat.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [user.id])
+  }, [refreshUser, user.id])
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-7 md:px-6 md:py-10">
