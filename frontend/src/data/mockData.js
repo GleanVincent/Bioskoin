@@ -22,7 +22,7 @@ const makeMovie = (id, title, genre, durationMinutes, rating, synopsis, accentCo
 })
 
 export const movies = [
-  makeMovie('movie-1', 'Pelita Senja', ['Drama', 'Romantis'], 118, '13+', 'Dua sahabat lama bertemu kembali saat kota tempat mereka tumbuh berubah.', '#2E96F3', '#1A3E72', '/images/Avatar_Fire_and_Ash.jpg'),
+  makeMovie('movie-1', 'Pelita Senja', ['Drama', 'Romantis'], 118, '13+', 'Dua sahabat lama bertemu kembali saat kota tempat mereka tumbuh berubah.', '#2E96F3', '#1A3E72', '/images/Avatar_Fire_and_Ash.jpeg'),
   makeMovie('movie-2', 'Orbit Terakhir', ['Sci-Fi', 'Petualangan'], 132, 'SU', 'Tim astronot bertaruh dengan waktu untuk menyelamatkan koloni terakhir.', '#38BDF8', '#0F2E4E'),
   makeMovie('movie-3', 'Bayangan Kota', ['Thriller', 'Misteri'], 104, '17+', 'Seorang detektif mengejar jejak yang menghubungkan masa lalu dengan malam ini.', '#6366F1', '#181E3C'),
   makeMovie('movie-4', 'Langit Pagi', ['Drama', 'Keluarga'], 110, 'SU', 'Seorang anak dan kakeknya memulai perjalanan untuk menemukan rumah lama mereka.', '#F59E0B', '#1C2E4A'),
@@ -30,7 +30,7 @@ export const movies = [
   makeMovie('movie-6', 'Hutan Ajaib', ['Fantasi', 'Petualangan'], 101, 'SU', 'Dua saudara menemukan dunia tersembunyi di balik hutan dekat rumah.', '#10B981', '#0F2D3A'),
   makeMovie('movie-7', 'Tawa Tengah Malam', ['Komedi', 'Romantis'], 98, '13+', 'Pertemuan tak terduga mengubah rencana hidup seorang komika pemula.', '#EC4899', '#1E223D'),
   makeMovie('movie-8', 'Jejak Nusantara', ['Dokumenter', 'Petualangan'], 115, 'SU', 'Perjalanan lintas pulau mengungkap kisah alam dan budaya Indonesia.', '#06B6D4', '#10314B'),
-  makeMovie('movie-9', 'Avatar: Fire and Ash', ['Sci-Fi', 'Petualangan'], 197, '13+', 'Jake dan Neytiri menghadapi konflik baru yang mengancam keluarga mereka di Pandora.', '#2E96F3', '#163864', '/images/Avatar_Fire_and_Ash-film_poster.jpeg'),
+  makeMovie('movie-9', 'Avatar: Fire and Ash', ['Sci-Fi', 'Petualangan'], 197, '13+', 'Jake dan Neytiri menghadapi konflik baru yang mengancam keluarga mereka di Pandora.', '#2E96F3', '#163864', '/images/Avatar_Fire_and_Ash.jpeg'),
 ]
 
 export const cinemas = [
