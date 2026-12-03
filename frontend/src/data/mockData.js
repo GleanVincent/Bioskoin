@@ -22,7 +22,7 @@ const makeMovie = (id, title, genre, durationMinutes, rating, synopsis, accentCo
 })
 
 export const movies = [
-  makeMovie('movie-1', 'Pelita Senja', ['Drama', 'Romantis'], 118, '13+', 'Dua sahabat lama bertemu kembali saat kota tempat mereka tumbuh berubah.', '#2E96F3', '#1A3E72'),
+  makeMovie('movie-1', 'Pelita Senja', ['Drama', 'Romantis'], 118, '13+', 'Dua sahabat lama bertemu kembali saat kota tempat mereka tumbuh berubah.', '#2E96F3', '#1A3E72', '/images/Avatar_Fire_and_Ash.jpg'),
   makeMovie('movie-2', 'Orbit Terakhir', ['Sci-Fi', 'Petualangan'], 132, 'SU', 'Tim astronot bertaruh dengan waktu untuk menyelamatkan koloni terakhir.', '#38BDF8', '#0F2E4E'),
   makeMovie('movie-3', 'Bayangan Kota', ['Thriller', 'Misteri'], 104, '17+', 'Seorang detektif mengejar jejak yang menghubungkan masa lalu dengan malam ini.', '#6366F1', '#181E3C'),
   makeMovie('movie-4', 'Langit Pagi', ['Drama', 'Keluarga'], 110, 'SU', 'Seorang anak dan kakeknya memulai perjalanan untuk menemukan rumah lama mereka.', '#F59E0B', '#1C2E4A'),
