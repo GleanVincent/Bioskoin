@@ -201,21 +201,23 @@ export default function FormModal({
           }
 
           return (
-            <Input
-              key={field.name}
-              id={`${formId}-${field.name}`}
-              label={field.label}
-              name={field.name}
-              type={field.type || 'text'}
-              required={field.required}
-              min={field.min}
-              max={field.max}
-              step={field.step}
-              placeholder={field.placeholder}
-              value={values[field.name] ?? ''}
-              error={errors[field.name]}
-              onChange={(event) => updateValue(field.name, event.target.value)}
-            />
+            <div key={field.name}>
+              <Input
+                id={`${formId}-${field.name}`}
+                label={field.label}
+                name={field.name}
+                type={field.type || 'text'}
+                required={field.required}
+                min={field.min}
+                max={field.max}
+                step={field.step}
+                placeholder={field.placeholder}
+                value={values[field.name] ?? ''}
+                error={errors[field.name]}
+                onChange={(event) => updateValue(field.name, event.target.value)}
+              />
+              {field.helpText && <p className="mt-1.5 text-xs text-slate-400">{field.helpText}</p>}
+            </div>
           )
         })}
         {submitError && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{submitError}</p>}

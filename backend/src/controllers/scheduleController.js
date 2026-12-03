@@ -89,6 +89,8 @@ const scheduleResponse = (schedule) => {
           rating: movie.rating,
           posterUrl: movie.posterUrl || '',
           synopsis: movie.sinopsis,
+          status: movie.status,
+          showUntil: movie.tayangSampai || '',
         }
       : undefined,
     cinema: cinema?.nama
@@ -109,12 +111,15 @@ const scheduleResponse = (schedule) => {
 const loadSchedule = (query) =>
   query.populate('movie').populate('cinema').populate('studio')
 
-const getReferences = async (value, current) => {
+const getReferences = async (value, current, start) => {
   const movie = value.movieId
     ? await Movie.findById(value.movieId)
     : await Movie.findById(current.movie)
   if (!movie) throw new AppError('Film tidak ditemukan', 404)
   if (movie.status !== 'tayang') throw new AppError('Film tidak sedang tayang', 400)
+  if (movie.tayangSampai && start && formatDate(start) > movie.tayangSampai) {
+    throw new AppError(`Jadwal tidak boleh melewati batas tayang film (${movie.tayangSampai})`, 400)
+  }
 
   const cinema = value.cinemaId
     ? await Cinema.findById(value.cinemaId)
@@ -253,7 +258,7 @@ export const getScheduleSeats = async (req, res) => {
 
 export const createSchedule = async (req, res) => {
   const value = validateSchedule(req.body, null)
-  const { movie, cinema, studio } = await getReferences(value)
+  const { movie, cinema, studio } = await getReferences(value, null, value.start)
   const end = new Date(value.start.getTime() + (movie.durasiMenit + 15) * 60_000)
   await ensureNoScheduleConflict({
     studioId: studio._id,
@@ -285,7 +290,7 @@ export const updateSchedule = async (req, res) => {
   const schedule = await Schedule.findById(id)
   if (!schedule) throw new AppError('Jadwal tidak ditemukan', 404)
   const value = validateSchedule(req.body, schedule)
-  const { movie, cinema, studio } = await getReferences(value, schedule)
+  const { movie, cinema, studio } = await getReferences(value, schedule, value.start)
   const end = new Date(value.start.getTime() + (movie.durasiMenit + 15) * 60_000)
   await ensureNoScheduleConflict({
     studioId: studio._id,

@@ -22,6 +22,7 @@ import {
   updateSchedule,
   updateStudio,
 } from '../services/catalogService'
+import { isMovieCurrentlyShowing } from '../utils/bookingRules'
 
 const service = (list, create, update, remove) => ({ list, create, update, remove })
 const optionsFrom = (items, label) => items.map((item) => ({ value: item.id, label: label(item) }))
@@ -54,7 +55,18 @@ export const adminResourceConfigs = {
       { key: 'genre', label: 'Genre', render: (movie) => movie.genre.join(', ') },
       { key: 'durationMinutes', label: 'Durasi', render: (movie) => `${movie.durationMinutes} menit` },
       { key: 'rating', label: 'Rating', render: (movie) => (typeof movie.rating === 'number' ? `★ ${movie.rating}` : movie.rating) },
-      ...(USE_MOCK ? [] : [{ key: 'status', label: 'Status', render: (movie) => (movie.status === 'nonaktif' ? 'Nonaktif' : 'Tayang') }]),
+      { key: 'showUntil', label: 'Tayang Sampai', render: (movie) => movie.showUntil || 'Tanpa batas' },
+      ...(USE_MOCK ? [] : [{
+        key: 'status',
+        label: 'Status',
+        render: (movie) => (
+          movie.status === 'nonaktif'
+            ? 'Nonaktif'
+            : isMovieCurrentlyShowing(movie)
+              ? 'Tayang'
+              : 'Berakhir'
+        ),
+      }]),
     ],
     fields: () => [
       { name: 'title', label: 'Judul film', required: true },
@@ -63,6 +75,12 @@ export const adminResourceConfigs = {
       USE_MOCK
         ? { name: 'rating', label: 'Rating usia', required: true, placeholder: 'SU, 13+, 17+' }
         : { name: 'rating', label: 'Rating (0 - 10)', type: 'number', min: 0, max: 10, step: 0.1, required: true, placeholder: '8.0' },
+      {
+        name: 'showUntil',
+        label: 'Tayang sampai (opsional)',
+        type: 'date',
+        helpText: 'Kosongkan jika tayang terus. Setelah lewat tanggal ini, film otomatis berhenti tayang.',
+      },
       ...(USE_MOCK ? [] : [{
         name: 'status',
         label: 'Status tayang',
@@ -88,6 +106,7 @@ export const adminResourceConfigs = {
       genre: (movie.genre || []).join(', '),
       durationMinutes: String(movie.durationMinutes ?? ''),
       rating: movie.rating !== undefined && movie.rating !== null ? String(movie.rating) : '',
+      showUntil: movie.showUntil || '',
       posterUrl: movie.posterUrl || '',
       synopsis: movie.synopsis || '',
       status: movie.status || 'tayang',
@@ -95,12 +114,14 @@ export const adminResourceConfigs = {
     fromForm: (values) => {
       const title = values.title.trim()
       const posterUrl = String(values.posterUrl || '').trim()
+      const showUntil = String(values.showUntil || '').trim()
       if (USE_MOCK) {
         return {
           title,
           genre: values.genre.split(',').map((genre) => genre.trim()).filter(Boolean),
           durationMinutes: Number(values.durationMinutes),
           rating: String(values.rating).trim(),
+          showUntil,
           posterUrl: posterUrl || createMoviePosterPlaceholder(title),
           synopsis: values.synopsis.trim(),
         }
@@ -110,6 +131,7 @@ export const adminResourceConfigs = {
         genre: values.genre.split(',').map((genre) => genre.trim()).filter(Boolean),
         durationMinutes: Number(values.durationMinutes),
         rating: Number(values.rating),
+        showUntil,
         posterUrl,
         synopsis: values.synopsis.trim(),
         status: values.status || 'tayang',
@@ -120,10 +142,7 @@ export const adminResourceConfigs = {
       if (!values.genre.split(',').map((genre) => genre.trim()).filter(Boolean).length) throw new Error('Masukkan minimal satu genre.')
       if (!USE_MOCK && (Number(values.rating) < 0 || Number(values.rating) > 10)) throw new Error('Rating harus antara 0 dan 10.')
     },
-    beforeDelete: async (movie) => {
-      const schedules = await getSchedules({ movieId: movie.id })
-      if (schedules.length) throw new Error('Film masih digunakan di jadwal. Hapus jadwal terkait terlebih dahulu.')
-    },
+    deleteNote: 'Semua jadwal tayang milik film ini yang belum memiliki pesanan akan ikut dihapus otomatis.',
   },
   bioskop: {
     title: 'Bioskop',
@@ -237,7 +256,10 @@ export const adminResourceConfigs = {
         label: 'Film',
         type: 'select',
         required: true,
-        options: optionsFrom((refs.movies || []).filter((movie) => movie.status !== 'nonaktif'), (movie) => movie.title),
+        options: (values) => optionsFrom(
+          (refs.movies || []).filter((movie) => isMovieCurrentlyShowing(movie) || movie.id === values.movieId),
+          (movie) => (movie.showUntil ? `${movie.title} (s.d. ${movie.showUntil})` : movie.title),
+        ),
       },
       { name: 'cinemaId', label: 'Bioskop', type: 'select', required: true, options: optionsFrom(refs.cinemas || [], (cinema) => cinema.name) },
       { name: 'studioId', label: 'Studio', type: 'select', required: true, options: (values) => optionsFrom((refs.studios || []).filter((studio) => !values.cinemaId || studio.cinemaId === values.cinemaId), (studio) => studio.name) },
@@ -265,7 +287,12 @@ export const adminResourceConfigs = {
       if (!getShowingDates().includes(values.date)) throw new Error('Tanggal jadwal harus hari ini sampai 4 hari ke depan.')
       const studio = refs.studios.find((item) => item.id === values.studioId)
       if (!studio || studio.cinemaId !== values.cinemaId) throw new Error('Studio tidak sesuai dengan bioskop yang dipilih.')
-      if (!refs.movies.some((movie) => movie.id === values.movieId)) throw new Error('Film yang dipilih tidak ditemukan.')
+      const selectedMovie = refs.movies.find((movie) => movie.id === values.movieId)
+      if (!selectedMovie) throw new Error('Film yang dipilih tidak ditemukan.')
+      if (selectedMovie.status === 'nonaktif') throw new Error('Film berstatus nonaktif dan tidak dapat dijadwalkan.')
+      if (selectedMovie.showUntil && values.date > selectedMovie.showUntil) {
+        throw new Error(`Tanggal jadwal melebihi batas tayang film (${selectedMovie.showUntil}).`)
+      }
       if (rows.some((row) => row.id !== editingId && row.studioId === values.studioId && row.date === values.date && row.time === values.time)) {
         throw new Error('Studio sudah memiliki jadwal pada tanggal dan jam tersebut.')
       }

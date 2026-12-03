@@ -229,14 +229,25 @@ export const updateMovie = (id, data) => {
   return movieCrud.update(id, data)
 }
 
-export const deleteMovie = (id) => {
+export const deleteMovie = async (id, { cascade = true } = {}) => {
   if (USE_MOCK && String(id).startsWith('tmdb-')) {
     const deleted = readJson(DELETED_TMDB_KEY, [])
     if (!deleted.includes(id)) deleted.push(id)
     localStorage.setItem(DELETED_TMDB_KEY, JSON.stringify(deleted))
-    return Promise.resolve({ id, deleted: true })
+    return { id, deleted: true }
   }
-  return movieCrud.remove(id)
+  if (USE_MOCK) {
+    const result = await movieCrud.remove(id)
+    const currentSchedules = await scheduleCrud.list()
+    const remainingSchedules = currentSchedules.filter((schedule) => schedule.movieId !== id)
+    if (remainingSchedules.length !== currentSchedules.length && typeof localStorage !== 'undefined') {
+      localStorage.setItem('bioskoin_admin_schedules', JSON.stringify(remainingSchedules))
+    }
+    return result
+  }
+  return getResponseData(api.delete(`/movies/${id}`, {
+    params: cascade ? { cascade: 'true' } : undefined,
+  }))
 }
 
 // --- Bioskop & Studio ---

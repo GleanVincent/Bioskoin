@@ -1,6 +1,9 @@
 import Movie from '../models/Movie.js'
+import Order from '../models/Order.js'
 import Schedule from '../models/Schedule.js'
+import Seat from '../models/Seat.js'
 import AppError from '../utils/AppError.js'
+import { isMovieShowingOnDate, localDateKey } from '../utils/bookingRules.js'
 import {
   assertObjectId,
   ensureBody,
@@ -19,6 +22,7 @@ const fields = [
   'posterUrl',
   'synopsis',
   'status',
+  'showUntil',
 ]
 
 const movieResponse = (movie) => ({
@@ -30,7 +34,25 @@ const movieResponse = (movie) => ({
   posterUrl: movie.posterUrl || '',
   synopsis: movie.sinopsis,
   status: movie.status,
+  showUntil: movie.tayangSampai || '',
 })
+
+const parseShowUntil = (raw) => {
+  if (raw === null || raw === '') return null
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    throw new AppError('Tanggal tayang sampai harus berformat YYYY-MM-DD', 400)
+  }
+  const [year, month, day] = raw.split('-').map(Number)
+  const parsed = new Date(year, month - 1, day)
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    throw new AppError('Tanggal tayang sampai tidak valid', 400)
+  }
+  return raw
+}
 
 const validateMovie = (body, current) => {
   ensureBody(body)
@@ -47,6 +69,7 @@ const validateMovie = (body, current) => {
     posterUrl: current?.posterUrl || '',
     sinopsis: current?.sinopsis || '',
     status: current?.status || 'tayang',
+    tayangSampai: current?.tayangSampai ?? null,
   }
 
   if ('title' in body) value.judul = requireText(body.title, 'Judul film', { max: 150 })
@@ -77,6 +100,9 @@ const validateMovie = (body, current) => {
       throw new AppError('Status film harus tayang atau nonaktif', 400)
     }
     value.status = body.status
+  }
+  if ('showUntil' in body) {
+    value.tayangSampai = parseShowUntil(body.showUntil)
   }
   if (!value.judul || !value.sinopsis || value.genre.length === 0 || !value.durasiMenit) {
     throw new AppError('Judul, sinopsis, genre, dan durasi wajib diisi', 400)
@@ -109,6 +135,15 @@ export const listMovies = async (req, res) => {
   if (req.query.genre !== undefined) {
     const genre = requireText(req.query.genre, 'genre', { max: 50 })
     filter.genre = { $regex: `^${escapeRegex(genre)}$`, $options: 'i' }
+  }
+  if (req.query.activeOnly === 'true') {
+    const todayKey = localDateKey(new Date())
+    filter.status = 'tayang'
+    filter.$or = [
+      { tayangSampai: null },
+      { tayangSampai: { $exists: false } },
+      { tayangSampai: { $gte: todayKey } },
+    ]
   }
 
   const [movies, total] = await Promise.all([
@@ -149,8 +184,34 @@ export const updateMovie = async (req, res) => {
     throw new AppError('Durasi film tidak dapat diubah karena masih memiliki jadwal aktif', 409)
   }
 
+  let expiredScheduleIds = []
+  if (value.tayangSampai && value.tayangSampai !== movie.tayangSampai) {
+    const [year, month, day] = value.tayangSampai.split('-').map(Number)
+    const cutoff = new Date(year, month - 1, day + 1)
+    const schedulesAfterLimit = await Schedule.find({
+      movie: movie._id,
+      mulai: { $gte: cutoff },
+    }).select('_id').lean()
+    expiredScheduleIds = schedulesAfterLimit.map((item) => item._id)
+    if (expiredScheduleIds.length > 0) {
+      if (
+        await Order.exists({ schedule: { $in: expiredScheduleIds } }) ||
+        await Seat.exists({ schedule: { $in: expiredScheduleIds }, status: 'dipesan' })
+      ) {
+        throw new AppError(
+          'Batas tayang tidak dapat dimajukan karena ada jadwal setelah tanggal tersebut yang sudah memiliki pesanan',
+          409,
+        )
+      }
+    }
+  }
+
   Object.assign(movie, value)
   await movie.save()
+  if (expiredScheduleIds.length > 0) {
+    await Seat.deleteMany({ schedule: { $in: expiredScheduleIds } })
+    await Schedule.deleteMany({ _id: { $in: expiredScheduleIds } })
+  }
   return sendSuccess(res, 200, 'Film berhasil diperbarui', movieResponse(movie))
 }
 
@@ -158,9 +219,40 @@ export const deleteMovie = async (req, res) => {
   const id = assertObjectId(req.params.id, 'ID film')
   const movie = await Movie.findById(id)
   if (!movie) throw new AppError('Film tidak ditemukan', 404)
-  if (await Schedule.exists({ movie: movie._id, mulai: { $gte: new Date() } })) {
-    throw new AppError('Film masih digunakan oleh jadwal aktif', 409)
+
+  const cascade = req.query.cascade === 'true'
+  if (!cascade) {
+    if (await Schedule.exists({ movie: movie._id, mulai: { $gte: new Date() } })) {
+      throw new AppError('Film masih digunakan oleh jadwal aktif', 409)
+    }
+    await movie.deleteOne()
+    return sendSuccess(res, 200, 'Film berhasil dihapus', { id: movie._id.toString(), deleted: true })
   }
+
+  const previousStatus = movie.status
+  await Movie.updateOne({ _id: movie._id }, { $set: { status: 'nonaktif' } })
+
+  const schedules = await Schedule.find({ movie: movie._id }).select('_id').lean()
+  const scheduleIds = schedules.map((schedule) => schedule._id)
+  if (scheduleIds.length > 0) {
+    if (
+      await Order.exists({ schedule: { $in: scheduleIds } }) ||
+      await Seat.exists({ schedule: { $in: scheduleIds }, status: 'dipesan' })
+    ) {
+      await Movie.updateOne({ _id: movie._id }, { $set: { status: previousStatus } })
+      throw new AppError(
+        'Film sudah memiliki pesanan atau kursi dipesan. Ubah status film menjadi Nonaktif agar tidak tayang lagi.',
+        409,
+      )
+    }
+    await Seat.deleteMany({ schedule: { $in: scheduleIds } })
+    await Schedule.deleteMany({ _id: { $in: scheduleIds } })
+  }
+
   await movie.deleteOne()
-  return sendSuccess(res, 200, 'Film berhasil dihapus', { id: movie._id.toString(), deleted: true })
+  return sendSuccess(res, 200, 'Film dan jadwal terkait berhasil dihapus', {
+    id: movie._id.toString(),
+    deleted: true,
+    deletedSchedules: scheduleIds.length,
+  })
 }

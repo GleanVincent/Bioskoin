@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Badge, Button, Card, Spinner } from '../components/UI'
 import { useBooking } from '../context/hooks'
 import { getCinemas, getMovieById, getSchedules, getShowingDatesForBooking, getStudios } from '../services/catalogService'
-import { isBookingOpen } from '../utils/bookingRules'
+import { isBookingOpen, isMovieCurrentlyShowing, isScheduleAvailableForMovie } from '../utils/bookingRules'
 
 const formatDateParts = (date) => {
   const parsed = new Date(`${date}T00:00:00`)
@@ -59,8 +59,13 @@ export default function MovieSchedulePage() {
     return () => { active = false }
   }, [movieId, requestedDate])
 
+  const movieActive = isMovieCurrentlyShowing(movie)
+
   const groupedByCinema = useMemo(() => {
-    const todaysSchedules = schedules.filter((schedule) => schedule.date === activeDate)
+    if (!movieActive) return []
+    const todaysSchedules = schedules.filter(
+      (schedule) => schedule.date === activeDate && isScheduleAvailableForMovie(movie, schedule),
+    )
     return cinemas
       .map((cinema) => ({
         ...cinema,
@@ -73,7 +78,7 @@ export default function MovieSchedulePage() {
           .filter((studio) => studio.schedules.length > 0),
       }))
       .filter((cinema) => cinema.studios.length > 0)
-  }, [activeDate, cinemas, schedules, studios])
+  }, [activeDate, cinemas, movie, movieActive, schedules, studios])
 
   const chooseDate = (date) => {
     setActiveDate(date)
@@ -166,8 +171,12 @@ export default function MovieSchedulePage() {
             <div className="space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-8">
               {groupedByCinema.length === 0 ? (
                 <Card className="py-12 text-center">
-                  <p className="font-semibold text-white">Belum ada jadwal tersedia</p>
-                  <p className="mt-2 text-sm text-slate-400">Pilih tanggal lain untuk melihat jadwal film ini.</p>
+                  <p className="font-semibold text-white">
+                    {movieActive ? 'Belum ada jadwal tersedia' : 'Masa tayang film telah berakhir'}
+                  </p>
+                  <p className="mt-2 text-sm text-slate-400">
+                    {movieActive ? 'Pilih tanggal lain untuk melihat jadwal film ini.' : 'Film ini sudah tidak tersedia untuk pemesanan tiket.'}
+                  </p>
                 </Card>
               ) : groupedByCinema.map((cinema) => (
                 <Card key={cinema.id} className="border-white/[0.07]">

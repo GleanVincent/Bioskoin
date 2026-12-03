@@ -26,6 +26,8 @@ router.get(
       query('page').optional().isInt({ min: 1 }).withMessage('page harus bilangan bulat positif'),
       query('limit').optional().isInt({ min: 1, max: 100 })
         .withMessage('limit harus bilangan bulat antara 1 dan 100'),
+      query('activeOnly').optional().isIn(['true', 'false'])
+        .withMessage('activeOnly harus true atau false'),
     ],
   }),
   asyncHandler(listMovies),
@@ -46,6 +48,14 @@ const movieBody = [
     .trim().isLength({ min: 1, max: 5000 }).withMessage('synopsis harus 1-5000 karakter'),
   body('status').optional().isIn(['tayang', 'nonaktif'])
     .withMessage('status film harus tayang atau nonaktif'),
+  body('showUntil').optional({ values: 'null' }).isString().withMessage('showUntil harus berupa teks').bail()
+    .custom((value) => {
+      if (value === '') return true
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        throw new Error('showUntil harus berformat YYYY-MM-DD')
+      }
+      return true
+    }),
 ]
 router.post(
   '/',
@@ -79,7 +89,13 @@ router.patch(
 router.delete(
   '/:id',
   ...adminOnly,
-  validateRequest({ params: [param('id').isMongoId().withMessage('ID film tidak valid')] }),
+  validateRequest({
+    params: [param('id').isMongoId().withMessage('ID film tidak valid')],
+    query: [
+      query('cascade').optional().isIn(['true', 'false'])
+        .withMessage('cascade harus true atau false'),
+    ],
+  }),
   asyncHandler(deleteMovie),
 )
 

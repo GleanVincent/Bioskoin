@@ -136,6 +136,7 @@ export default function AdminResourcePage({ config }) {
         }
       >
         <p className="text-slate-300">Data <strong>{deleting?.title || deleting?.name || deleting?.code || deleting?.id}</strong> {USE_MOCK ? 'akan dihapus permanen dari data mock lokal.' : 'akan dihapus permanen.'}</p>
+        {config.deleteNote && <p className="mt-2 text-xs text-amber-300">{config.deleteNote}</p>}
         {deleteError && <p role="alert" className="mt-3 text-sm text-red-300">{deleteError}</p>}
       </Modal>
     </div>

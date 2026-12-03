@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Card, Spinner } from '../components/UI'
 import { useBooking } from '../context/hooks'
 import { getCinemas, getMovies, getSchedules } from '../services/catalogService'
-import { isBookingOpen } from '../utils/bookingRules'
+import { isBookingOpen, isMovieCurrentlyShowing, isScheduleAvailableForMovie } from '../utils/bookingRules'
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T00:00:00`))
@@ -43,13 +43,22 @@ export default function CinemaSchedulePage() {
     return () => { active = false }
   }, [])
 
-  const selectedMovie = movies.find((movie) => movie.id === movieId)
+  const activeMovies = useMemo(
+    () => movies.filter((movie) => isMovieCurrentlyShowing(movie)),
+    [movies],
+  )
+  const selectedMovie = activeMovies.find((movie) => movie.id === movieId)
   const availableSchedules = useMemo(
-    () => schedules.filter((schedule) =>
-      (!movieId || schedule.movieId === movieId) &&
-      (!cinemaId || schedule.cinemaId === cinemaId),
-    ),
-    [cinemaId, movieId, schedules],
+    () => schedules.filter((schedule) => {
+      const scheduleMovie = activeMovies.find((item) => item.id === schedule.movieId)
+      return (
+        scheduleMovie &&
+        isScheduleAvailableForMovie(scheduleMovie, schedule) &&
+        (!movieId || schedule.movieId === movieId) &&
+        (!cinemaId || schedule.cinemaId === cinemaId)
+      )
+    }),
+    [activeMovies, cinemaId, movieId, schedules],
   )
 
   const groupedSchedules = useMemo(
@@ -84,7 +93,7 @@ export default function CinemaSchedulePage() {
               Film
               <select value={movieId} onChange={(event) => changeMovie(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-cinema-700 bg-cinema-950/75 px-3 text-slate-100 focus:border-blue-accent focus:outline-none">
                 <option value="">Semua film</option>
-                {movies.map((movie) => <option key={movie.id} value={movie.id}>{movie.title}</option>)}
+                {activeMovies.map((movie) => <option key={movie.id} value={movie.id}>{movie.title}</option>)}
               </select>
             </label>
             <label className="text-sm text-slate-400">

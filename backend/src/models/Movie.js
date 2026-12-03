@@ -9,6 +9,7 @@ const movieSchema = new mongoose.Schema(
     rating: { type: Number, min: 0, max: 10 },
     posterUrl: { type: String },
     status: { type: String, required: true, enum: ['tayang', 'nonaktif'] },
+    tayangSampai: { type: String, default: null },
   },
   { timestamps: true, collection: 'movies' },
 )

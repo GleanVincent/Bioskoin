@@ -198,21 +198,77 @@ const seed = async () => {
   }
 
   const movieSeed = [
-    ['Langit Terakhir', 'Petualangan keluarga mengejar jejak peta kuno.', ['Petualangan', 'Keluarga'], 112, 8.1],
-    ['Bayangan Malam', 'Teror misterius menghantui rumah tua di desa.', ['Horor'], 98, 7.2],
-    ['Kode Merah', 'Agen rahasia memburu pembocor data negara.', ['Aksi', 'Thriller'], 125, 7.8],
-    ['Rindu di Ujung Senja', 'Kisah cinta dua orang asing di kota pelabuhan.', ['Drama', 'Romantis'], 104, 8.4],
-    ['Tawa Tanpa Henti', 'Empat sahabat salah paham di hari pernikahan.', ['Komedi'], 95, 7.0],
-    ['Galaksi Biru', 'Kru pesawat menemukan planet berpenghuni.', ['Fiksi Ilmiah'], 138, 8.6],
-    ['Jejak Samurai', 'Seorang ronin mempertahankan desa dari bandit.', ['Aksi', 'Drama'], 130, 7.9],
-    ['Dunia Si Kancil', 'Animasi petualangan Si Kancil di hutan ajaib.', ['Animasi', 'Keluarga'], 90, 7.5],
-  ].map(([judul, sinopsis, genre, durasiMenit, rating]) => ({
+    [
+      'Avatar: Fire and Ash',
+      'Jake dan Neytiri menghadapi konflik baru yang mengancam keluarga mereka di Pandora.',
+      ['Drama', 'Romantis'],
+      197,
+      8.4,
+      '/images/Avatar_Fire_and_Ash.jpeg',
+    ],
+    [
+      'Home Alone',
+      'Seorang anak laki-laki secara tidak sengaja tertinggal oleh keluarganya saat liburan Natal dan harus melindungi rumahnya dari dua pencuri.',
+      ['Family', 'Comedy'],
+      103,
+      8.0,
+      '/images/home-alone.jpg',
+    ],
+    [
+      'Zootopia',
+      'Seorang detektif mengejar jejak yang menghubungkan masa lalu dengan malam ini.',
+      ['Drama', 'Petualangan'],
+      108,
+      8.2,
+      '/images/zootopia-2.jpg',
+    ],
+    [
+      '500-day',
+      'Seorang anak dan kakeknya memulai perjalanan untuk menemukan rumah lama mereka.',
+      ['Drama', 'Keluarga'],
+      110,
+      7.9,
+      '/images/500-day.jpg',
+    ],
+    [
+      'Operasi Merdeka',
+      'Sebuah tim penyelamat berpacu dengan waktu di tengah krisis kota.',
+      ['Aksi', 'Thriller'],
+      126,
+      7.8,
+      '',
+    ],
+    [
+      'Hutan Ajaib',
+      'Dua saudara menemukan dunia tersembunyi di balik hutan dekat rumah.',
+      ['Fantasi', 'Petualangan'],
+      101,
+      7.5,
+      '',
+    ],
+    [
+      'Tawa Tengah Malam',
+      'Pertemuan tak terduga mengubah rencana hidup seorang komika pemula.',
+      ['Komedi', 'Romantis'],
+      98,
+      7.2,
+      '',
+    ],
+    [
+      'Jejak Nusantara',
+      'Perjalanan lintas pulau mengungkap kisah alam dan budaya Indonesia.',
+      ['Dokumenter', 'Petualangan'],
+      115,
+      8.1,
+      '',
+    ],
+  ].map(([judul, sinopsis, genre, durasiMenit, rating, posterUrl]) => ({
     judul,
     sinopsis,
     genre,
     durasiMenit,
     rating,
-    posterUrl: `https://placehold.co/400x600?text=${encodeURIComponent(judul)}`,
+    posterUrl,
     status: 'tayang',
     createdAt: now,
     updatedAt: now,
@@ -254,9 +310,9 @@ const seed = async () => {
   }
 
   const jamTayang = [
-    [12, 0],
+    [11, 30],
     [15, 30],
-    [19, 0],
+    [19, 30],
   ]
   const scheduleRows = []
 

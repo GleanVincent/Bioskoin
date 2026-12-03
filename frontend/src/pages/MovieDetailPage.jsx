@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, Modal, Spinner } from '../components/UI'
 import { createMoviePosterPlaceholder } from '../data/mockData'
 import { getMovieById } from '../services/catalogService'
+import { isMovieCurrentlyShowing } from '../utils/bookingRules'
 
 export default function MovieDetailPage() {
   const { id } = useParams()
@@ -40,6 +41,7 @@ export default function MovieDetailPage() {
   }
 
   const releaseYear = movie.releaseDate ? movie.releaseDate.slice(0, 4) : ''
+  const movieActive = isMovieCurrentlyShowing(movie)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-7 md:px-6 md:py-12">
@@ -122,14 +124,24 @@ export default function MovieDetailPage() {
               </div>
             )}
 
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button shape="pill" className="shadow-[0_0_24px_rgba(46,150,243,0.3)]" onClick={() => navigate(`/film/${encodeURIComponent(movie.id)}/jadwal`)}>
-                Pesan Tiket
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Button
+                shape="pill"
+                disabled={!movieActive}
+                className="shadow-[0_0_24px_rgba(46,150,243,0.3)]"
+                onClick={() => navigate(`/film/${encodeURIComponent(movie.id)}/jadwal`)}
+              >
+                {movieActive ? 'Pesan Tiket' : 'Masa Tayang Berakhir'}
               </Button>
               {movie.trailerKey && (
                 <Button variant="secondary" shape="pill" onClick={() => setTrailerOpen(true)}>
                   ▶ Tonton Trailer
                 </Button>
+              )}
+              {movie.showUntil && (
+                <span className="text-xs text-slate-400">
+                  {movieActive ? `Tayang s.d. ${movie.showUntil}` : `Berakhir pada ${movie.showUntil}`}
+                </span>
               )}
             </div>
           </div>

@@ -13,7 +13,7 @@ import {
   getStudioById,
   getStudios,
 } from '../services/catalogService'
-import { isBookingOpen } from '../utils/bookingRules'
+import { isBookingOpen, isMovieCurrentlyShowing, isScheduleAvailableForMovie } from '../utils/bookingRules'
 
 const formatPrice = (price) => new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -110,7 +110,8 @@ export default function SeatSelectionPage() {
   }
 
   const { schedule, studio, cinema, movie, bookedSeats, movieSchedules, studios, dates } = details
-  const sameDaySchedules = movieSchedules.filter((item) => item.date === schedule.date)
+  const movieBookable = isMovieCurrentlyShowing(movie) && isScheduleAvailableForMovie(movie, schedule)
+  const sameDaySchedules = movieSchedules.filter((item) => item.date === schedule.date && isScheduleAvailableForMovie(movie, item))
   const rowCount = Math.min(26, Math.max(1, Number(studio.rows) || 8))
   const colCount = Math.min(30, Math.max(1, Number(studio.seatsPerRow) || 10))
   const rows = Array.from({ length: rowCount }, (_, index) => String.fromCharCode(65 + index))
@@ -308,6 +309,11 @@ export default function SeatSelectionPage() {
               </div>
             )}
 
+            {!movieBookable && (
+              <p role="alert" className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                Film sudah tidak tayang untuk jadwal ini.
+              </p>
+            )}
             {selectionError && <p role="alert" className="mt-3 text-sm text-red-300">{selectionError}</p>}
           </section>
 
@@ -320,7 +326,7 @@ export default function SeatSelectionPage() {
             <Button
               shape="pill"
               className="min-w-44 shadow-[0_0_24px_rgba(46,150,243,0.35)]"
-              disabled={seats.length === 0}
+              disabled={seats.length === 0 || !movieBookable}
               onClick={() => navigate('/checkout')}
             >
               Lanjut ke Checkout

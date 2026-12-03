@@ -5,6 +5,7 @@ import { Badge, Button, Card, SearchBar, Spinner } from '../components/UI'
 import { useAuth } from '../context/hooks'
 import { createMoviePosterPlaceholder } from '../data/mockData'
 import { getMovies, getPromos, getUpcomingMovies } from '../services/catalogService'
+import { isMovieCurrentlyShowing } from '../utils/bookingRules'
 
 export default function HomePage() {
   const { user } = useAuth()
@@ -22,7 +23,7 @@ export default function HomePage() {
     Promise.all([getMovies(), getUpcomingMovies(), getPromos()])
       .then(([movieData, upcomingData, promoData]) => {
         if (!active) return
-        setMovies(movieData.filter((movie) => movie.status !== 'nonaktif'))
+        setMovies(movieData.filter((movie) => isMovieCurrentlyShowing(movie)))
         setUpcoming(upcomingData)
         setPromos(promoData)
       })

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import MovieGrid from '../components/MovieGrid'
 import { SearchBar } from '../components/UI'
 import { getMovies, getUpcomingMovies, searchTmdbMovies } from '../services/catalogService'
+import { isMovieCurrentlyShowing } from '../utils/bookingRules'
 
 export default function MoviesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -21,7 +22,7 @@ export default function MoviesPage() {
     Promise.all([getMovies(), getUpcomingMovies()])
       .then(([playingData, upcomingData]) => {
         if (!active) return
-        setNowPlaying(playingData.filter((movie) => movie.status !== 'nonaktif'))
+        setNowPlaying(playingData.filter((movie) => isMovieCurrentlyShowing(movie)))
         setUpcoming(upcomingData)
       })
       .catch(() => { if (active) setError('Daftar film gagal dimuat. Coba muat ulang halaman.') })
@@ -57,6 +58,7 @@ export default function MoviesPage() {
   const filteredMovies = useMemo(() => {
     const query = trimmedQuery.toLocaleLowerCase('id-ID')
     return sourceList.filter((movie) =>
+      (movie.category === 'upcoming' || isMovieCurrentlyShowing(movie)) &&
       (!query || movie.title.toLocaleLowerCase('id-ID').includes(query) || searchResults) &&
       (!genre || movie.genre.includes(genre)),
     )

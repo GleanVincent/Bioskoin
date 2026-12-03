@@ -1,3 +1,4 @@
+import Movie from '../models/Movie.js'
 import Promo from '../models/Promo.js'
 import Schedule from '../models/Schedule.js'
 import Studio from '../models/Studio.js'
@@ -11,6 +12,7 @@ import {
 } from './resourceUtils.js'
 import {
   isBookingOpen,
+  isMovieShowingOnDate,
   isWithinBookingWindow,
   validateSeatSelection,
 } from './bookingRules.js'
@@ -30,6 +32,11 @@ export const prepareCheckout = async (body, user, now = new Date()) => {
   }
   if (!isBookingOpen(schedule.mulai, now)) {
     throw new AppError('Pemesanan ditutup 10 menit sebelum film dimulai', 400)
+  }
+
+  const movie = await Movie.findById(schedule.movie)
+  if (!movie || !isMovieShowingOnDate(movie, schedule.mulai)) {
+    throw new AppError('Film sudah tidak tayang pada jadwal ini', 400)
   }
 
   const studio = await Studio.findById(schedule.studio)
