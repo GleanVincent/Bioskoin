@@ -2,26 +2,38 @@
   "info": {
     "_postman_id": "bc8d54de-6c8c-4c0f-b729-7f6a15f2d10a",
     "name": "BIOSKOIN Backend API",
-    "description": "Koleksi alur pelanggan, pengujian kasus gagal, dan setup data promo untuk backend BIOSKOIN. Jalankan pada MongoDB lokal yang sudah di-seed. Koleksi membuat akun pelanggan, satu order dibayar lalu dibatalkan, dan satu promo uji yang kemudian dihapus.",
+    "description": "Koleksi lengkap API BIOSKOIN (siap import ke Postman). Folder 0-2 untuk pengujian otomatis Collection Runner; Folder 3-10 berisi seluruh endpoint lengkap (Auth, Profil, Film + batas tayang, Bioskop, Studio, Jadwal, Kursi, Promo, Order, E-Ticket via kode, Poin, dan Panel Admin).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5000/api" },
     { "key": "adminEmail", "value": "admin@mail.com" },
     { "key": "adminPassword", "value": "admin123" },
+    { "key": "demoCustomerEmail", "value": "pelanggan@mail.com" },
+    { "key": "demoCustomerPassword", "value": "123456" },
     { "key": "customerPassword", "value": "P@ssw0rd123" },
     { "key": "adminToken", "value": "" },
     { "key": "customerToken", "value": "" },
     { "key": "customerEmail", "value": "" },
     { "key": "movieId", "value": "" },
+    { "key": "createdMovieId", "value": "" },
+    { "key": "cinemaId", "value": "" },
+    { "key": "createdCinemaId", "value": "" },
+    { "key": "studioId", "value": "" },
+    { "key": "createdStudioId", "value": "" },
     { "key": "scheduleId", "value": "" },
+    { "key": "createdScheduleId", "value": "" },
+    { "key": "scheduleDate", "value": "" },
     { "key": "seatCode", "value": "" },
     { "key": "orderId", "value": "" },
+    { "key": "ticketCode", "value": "" },
+    { "key": "createdPromoId", "value": "" },
     { "key": "expiredPromoCode", "value": "" },
     { "key": "expiredPromoId", "value": "" },
     { "key": "todayDate", "value": "" },
     { "key": "closedScheduleId", "value": "" },
-    { "key": "closedSeatCode", "value": "" }
+    { "key": "closedSeatCode", "value": "" },
+    { "key": "targetUserId", "value": "" }
   ],
   "item": [
     {
@@ -100,7 +112,7 @@
     },
     {
       "name": "1. Alur pelanggan",
-      "description": "Register → login → film → jadwal → kursi → order → bayar → batalkan → poin.",
+      "description": "Register -> login -> film -> jadwal -> kursi -> order -> bayar -> batalkan -> poin.",
       "item": [
         {
           "name": "Pelanggan - Register",
@@ -277,6 +289,7 @@
                 "  const payload = pm.response.json();",
                 "  pm.expect(payload.data.status).to.eql('menunggu_pembayaran');",
                 "  pm.collectionVariables.set('orderId', payload.data.id);",
+                "  pm.collectionVariables.set('ticketCode', payload.data.kodeTiket);",
                 "});"
               ]
             }
@@ -540,10 +553,10 @@
                   "  const schedule = pm.response.json().data.find(function (item) { return !item.bookingOpen; });",
                   "  pm.expect(schedule, 'seed harus menyediakan jadwal yang sudah ditutup hari ini').to.exist;",
                   "  pm.collectionVariables.set('closedScheduleId', schedule.id);",
-                "});"
-              ]
+                  "});"
+                ]
+              }
             }
-          }
           ]
         },
         {
@@ -598,6 +611,763 @@
               ]
             }
           }]
+        }
+      ]
+    },
+    {
+      "name": "3. Health & Dev",
+      "description": "Cek kesehatan server dan endpoint development.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Dev - Statistik Koleksi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dev/stats"
+          }
+        },
+        {
+          "name": "Dev - Cek Akses Admin",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/dev/admin-check"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Auth & Profil",
+      "description": "Endpoint login akun demo, registrasi, profil, dan ubah password.",
+      "item": [
+        {
+          "name": "Login Admin Demo (admin@mail.com)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 200) {",
+                "  pm.collectionVariables.set('adminToken', pm.response.json().data.token);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login Pelanggan Demo (pelanggan@mail.com)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoCustomerEmail}}\",\n  \"password\": \"{{demoCustomerPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 200) {",
+                "  pm.collectionVariables.set('customerToken', pm.response.json().data.token);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Register Pelanggan Baru",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User Baru\",\n  \"email\": \"userbaru@example.com\",\n  \"password\": \"rahasia123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Profil Saya (GET /auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Ubah Nama / Email (PATCH /users/me)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pelanggan Diperbarui\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Ubah Password (PATCH /users/me/password)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"123456\",\n  \"newPassword\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/me/password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Film (Movies)",
+      "description": "Baca katalog film dan CRUD admin (termasuk batas tayang showUntil & hapus cascade).",
+      "item": [
+        {
+          "name": "Daftar Semua Film",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/movies?page=1&limit=20"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const items = pm.response.json()?.data?.items;",
+                "if (Array.isArray(items) && items.length) {",
+                "  pm.collectionVariables.set('movieId', items[0].id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Daftar Film Sedang Tayang (activeOnly=true)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/movies?activeOnly=true&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Cari Film (q & genre)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/movies?q=Avatar&genre=Drama"
+          }
+        },
+        {
+          "name": "Detail Film",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/movies/{{movieId}}"
+          }
+        },
+        {
+          "name": "Admin - Tambah Film (dengan showUntil)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Film Uji Postman\",\n  \"genre\": [\"Drama\", \"Aksi\"],\n  \"durationMinutes\": 115,\n  \"rating\": 8.2,\n  \"posterUrl\": \"/images/Avatar_Fire_and_Ash.jpeg\",\n  \"synopsis\": \"Sinopsis film uji dari Postman.\",\n  \"status\": \"tayang\",\n  \"showUntil\": \"2027-12-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/movies"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('createdMovieId', pm.response.json().data.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Ubah Film & Batas Tayang",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"synopsis\": \"Sinopsis diperbarui lewat Postman.\",\n  \"status\": \"tayang\",\n  \"showUntil\": \"2027-12-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/movies/{{createdMovieId}}"
+          }
+        },
+        {
+          "name": "Admin - Hapus Film Beserta Jadwal (cascade=true)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/movies/{{createdMovieId}}?cascade=true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Bioskop & Studio",
+      "description": "CRUD bioskop dan studio.",
+      "item": [
+        {
+          "name": "Daftar Bioskop",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cinemas"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const items = pm.response.json()?.data;",
+                "if (Array.isArray(items) && items.length) {",
+                "  pm.collectionVariables.set('cinemaId', items[0].id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Detail Bioskop",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cinemas/{{cinemaId}}"
+          }
+        },
+        {
+          "name": "Admin - Tambah Bioskop",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"BIOSKOIN Cabang Postman\",\n  \"city\": \"Jakarta\",\n  \"address\": \"Jl. Sudirman No. 1\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/cinemas"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('createdCinemaId', pm.response.json().data.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Ubah Bioskop",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Bandung\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/cinemas/{{createdCinemaId}}"
+          }
+        },
+        {
+          "name": "Daftar Studio",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/studios?cinemaId={{cinemaId}}"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const items = pm.response.json()?.data;",
+                "if (Array.isArray(items) && items.length) {",
+                "  pm.collectionVariables.set('studioId', items[0].id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Detail Studio",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/studios/{{studioId}}"
+          }
+        },
+        {
+          "name": "Admin - Tambah Studio",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cinemaId\": \"{{createdCinemaId}}\",\n  \"name\": \"Studio Postman\",\n  \"type\": \"REGULAR\",\n  \"rows\": 8,\n  \"seatsPerRow\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/studios"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('createdStudioId', pm.response.json().data.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Ubah Studio",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PREMIUM\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/studios/{{createdStudioId}}"
+          }
+        },
+        {
+          "name": "Admin - Hapus Studio",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/studios/{{createdStudioId}}"
+          }
+        },
+        {
+          "name": "Admin - Hapus Bioskop",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/cinemas/{{createdCinemaId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Jadwal & Denah Kursi",
+      "description": "Daftar jadwal, denah kursi, dan CRUD jadwal admin.",
+      "item": [
+        {
+          "name": "Daftar Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const items = pm.response.json()?.data;",
+                "if (Array.isArray(items) && items.length) {",
+                "  const open = items.find((item) => item.bookingOpen) || items[0];",
+                "  pm.collectionVariables.set('scheduleId', open.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Detail Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules/{{scheduleId}}"
+          }
+        },
+        {
+          "name": "Denah Kursi Jadwal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/schedules/{{scheduleId}}/seats"
+          }
+        },
+        {
+          "name": "Admin - Tambah Jadwal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movieId\": \"{{movieId}}\",\n  \"cinemaId\": \"{{cinemaId}}\",\n  \"studioId\": \"{{studioId}}\",\n  \"date\": \"{{scheduleDate}}\",\n  \"time\": \"23:00\",\n  \"price\": 50000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/schedules"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const date = new Date();",
+                  "date.setDate(date.getDate() + 1);",
+                  "const value = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');",
+                  "pm.collectionVariables.set('scheduleDate', value);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('createdScheduleId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - Ubah Harga Jadwal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 55000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/schedules/{{createdScheduleId}}"
+          }
+        },
+        {
+          "name": "Admin - Hapus Jadwal",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/schedules/{{createdScheduleId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Promo",
+      "description": "Baca promo, validasi checkout, dan CRUD promo admin.",
+      "item": [
+        {
+          "name": "Daftar Promo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/promos"
+          }
+        },
+        {
+          "name": "Detail Promo by Kode",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/promos/HEMAT10"
+          }
+        },
+        {
+          "name": "Pelanggan - Validasi Promo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"kursi\": [\"A1\"],\n  \"kodePromo\": \"HEMAT10\",\n  \"gunakanPoin\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/promos/validate"
+          }
+        },
+        {
+          "name": "Admin - Tambah Promo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"UJI10\",\n  \"name\": \"Diskon Uji\",\n  \"type\": \"discount\",\n  \"value\": 10,\n  \"minSeats\": 1,\n  \"validFrom\": \"2026-01-01T00:00:00.000Z\",\n  \"validUntil\": \"2027-12-31T23:59:59.000Z\",\n  \"description\": \"Promo pengujian dari Postman\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/promos"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('createdPromoId', pm.response.json().data.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Ubah Promo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/promos/{{createdPromoId}}"
+          }
+        },
+        {
+          "name": "Admin - Hapus Promo",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/promos/{{createdPromoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Pesanan, Tiket & Poin",
+      "description": "Riwayat pesanan, detail by ID/kode tiket, pembayaran, pembatalan, dan poin.",
+      "item": [
+        {
+          "name": "Pelanggan - Buat Pesanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduleId\": \"{{scheduleId}}\",\n  \"kursi\": [\"A1\"],\n  \"kodePromo\": \"HEMAT10\",\n  \"gunakanPoin\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  const data = pm.response.json().data;",
+                "  pm.collectionVariables.set('orderId', data.id);",
+                "  pm.collectionVariables.set('ticketCode', data.kodeTiket);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Pelanggan - Riwayat Pesanan Saya",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/orders/me"
+          }
+        },
+        {
+          "name": "Detail Pesanan by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Detail E-Ticket by Kode Tiket",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/orders/code/{{ticketCode}}"
+          }
+        },
+        {
+          "name": "Pelanggan - Bayar Pesanan (Simulasi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metode\": \"QRIS_SIMULASI\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/pay"
+          }
+        },
+        {
+          "name": "Pelanggan - Batalkan Pesanan",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
+          }
+        },
+        {
+          "name": "Saldo & Riwayat Poin Saya",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/points/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Panel Admin",
+      "description": "Statistik dashboard, daftar pesanan, daftar pembayaran, daftar pengguna, dan ubah role.",
+      "item": [
+        {
+          "name": "Admin - Statistik Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/stats"
+          }
+        },
+        {
+          "name": "Admin - Daftar Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/orders?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Admin - Daftar Pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/payments?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Admin - Daftar Pengguna",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const users = pm.response.json()?.data;",
+                "if (Array.isArray(users)) {",
+                "  const customer = users.find((u) => u.role === 'pelanggan');",
+                "  if (customer) pm.collectionVariables.set('targetUserId', customer.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Admin - Ubah Role Pengguna",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"pelanggan\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}/role"
+          }
         }
       ]
     }

@@ -26,10 +26,7 @@ export const movies = [
   makeMovie('movie-2', 'Home Alone', ['Family', 'Comedy'], 103, 'SU', 'Seorang anak laki-laki secara tidak sengaja tertinggal oleh keluarganya saat liburan Natal dan harus melindungi rumahnya dari dua pencuri.', '#38BDF8', '#0F2E4E', '/images/home-alone.jpg'),
   makeMovie('movie-3', 'Zootopia', ['Drama', 'Petualangan'], 108, 'SU', 'Seorang detektif mengejar jejak yang menghubungkan masa lalu dengan malam ini.', '#6366F1', '#181E3C', '/images/zootopia-2.jpg'),
   makeMovie('movie-4', '500-day', ['Drama', 'Keluarga'], 110, 'SU', 'Seorang anak dan kakeknya memulai perjalanan untuk menemukan rumah lama mereka.', '#F59E0B', '#1C2E4A', '/images/500-day.jpg'),
-  makeMovie('movie-5', 'Operasi Merdeka', ['Aksi', 'Thriller'], 126, '13+', 'Sebuah tim penyelamat berpacu dengan waktu di tengah krisis kota.', '#EF4444', '#1E293B'),
-  makeMovie('movie-6', 'Hutan Ajaib', ['Fantasi', 'Petualangan'], 101, 'SU', 'Dua saudara menemukan dunia tersembunyi di balik hutan dekat rumah.', '#10B981', '#0F2D3A'),
-  makeMovie('movie-7', 'Tawa Tengah Malam', ['Komedi', 'Romantis'], 98, '13+', 'Pertemuan tak terduga mengubah rencana hidup seorang komika pemula.', '#EC4899', '#1E223D'),
-  makeMovie('movie-8', 'Jejak Nusantara', ['Dokumenter', 'Petualangan'], 115, 'SU', 'Perjalanan lintas pulau mengungkap kisah alam dan budaya Indonesia.', '#06B6D4', '#10314B'),
+  makeMovie('movie-5', 'TITUT', ['Horor', 'Thriller'], 126, '13+', 'Sebuah tim penyelamat berpacu dengan waktu di tengah krisis kota.', '#EF4444', '#1E293B', '/images/titut.jpg'),
 ]
 
 export const cinemas = [
