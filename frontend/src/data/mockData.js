@@ -23,8 +23,8 @@ const makeMovie = (id, title, genre, durationMinutes, rating, synopsis, accentCo
 
 export const movies = [
   makeMovie('movie-1', 'Avatar: Fire and Ash', ['Drama', 'Romantis'], 197, '13+', 'Jake dan Neytiri menghadapi konflik baru yang mengancam keluarga mereka di Pandora.', '#2E96F3', '#1A3E72', '/images/Avatar_Fire_and_Ash.jpeg'),
-  makeMovie('movie-2', 'Home Alone', ['Family', 'Comedy'], 103, 'SU', 'Seorang anak laki-laki secara tidak sengaja tertinggal oleh keluarganya saat liburan Natal dan harus melindungi rumahnya dari dua pencuri.', '#38BDF8', '#0F2E4E', '/images/home-alone.jpeg'),
-  makeMovie('movie-3', 'Zootopia', ['Drama', 'Petualangan'], 108, 'SU', 'Seorang detektif mengejar jejak yang menghubungkan masa lalu dengan malam ini.', '#6366F1', '#181E3C', '/images/zootopia-2.jpeg'),
+  makeMovie('movie-2', 'Home Alone', ['Family', 'Comedy'], 103, 'SU', 'Seorang anak laki-laki secara tidak sengaja tertinggal oleh keluarganya saat liburan Natal dan harus melindungi rumahnya dari dua pencuri.', '#38BDF8', '#0F2E4E', '/images/home-alone.jpg'),
+  makeMovie('movie-3', 'Zootopia', ['Drama', 'Petualangan'], 108, 'SU', 'Seorang detektif mengejar jejak yang menghubungkan masa lalu dengan malam ini.', '#6366F1', '#181E3C', '/images/zootopia-2.jpg'),
   makeMovie('movie-4', '500-day', ['Drama', 'Keluarga'], 110, 'SU', 'Seorang anak dan kakeknya memulai perjalanan untuk menemukan rumah lama mereka.', '#F59E0B', '#1C2E4A', '/images/500-day.jpg'),
   makeMovie('movie-5', 'Operasi Merdeka', ['Aksi', 'Thriller'], 126, '13+', 'Sebuah tim penyelamat berpacu dengan waktu di tengah krisis kota.', '#EF4444', '#1E293B'),
   makeMovie('movie-6', 'Hutan Ajaib', ['Fantasi', 'Petualangan'], 101, 'SU', 'Dua saudara menemukan dunia tersembunyi di balik hutan dekat rumah.', '#10B981', '#0F2D3A'),
