@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import MovieGrid from '../components/MovieGrid'
 import { Badge, Button, Card, SearchBar, Spinner } from '../components/UI'
 import { useAuth } from '../context/hooks'
-import { createMoviePosterPlaceholder } from '../data/mockData'
+import { createMoviePosterPlaceholder } from '../utils/posterPlaceholder'
 import { getMovies, getPromos, getUpcomingMovies } from '../services/catalogService'
 import { isMovieCurrentlyShowing } from '../utils/bookingRules'
 

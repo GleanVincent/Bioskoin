@@ -1,4 +1,4 @@
-import { createMoviePosterPlaceholder, getShowingDates } from '../data/mockData'
+import { createMoviePosterPlaceholder } from '../utils/posterPlaceholder'
 import { USE_MOCK } from '../services/api'
 import {
   createCinema,
@@ -22,7 +22,7 @@ import {
   updateSchedule,
   updateStudio,
 } from '../services/catalogService'
-import { isMovieCurrentlyShowing } from '../utils/bookingRules'
+import { getShowingDates, isMovieCurrentlyShowing } from '../utils/bookingRules'
 
 const service = (list, create, update, remove) => ({ list, create, update, remove })
 const optionsFrom = (items, label) => items.map((item) => ({ value: item.id, label: label(item) }))

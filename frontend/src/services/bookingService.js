@@ -1,4 +1,3 @@
-import { initialBookedSeats } from '../data/mockData.js'
 import { getCancellationPoints, isBookingOpen, isScheduleInFuture } from '../utils/bookingRules.js'
 import api, { getResponseData, mockDelay, USE_MOCK } from './api.js'
 
@@ -99,12 +98,11 @@ export const createBooking = async (payload) => {
   }
 
   const bookings = readBookings()
-  const occupiedSeats = new Set([
-    ...(initialBookedSeats[payload.schedule.id] || []),
-    ...bookings
+  const occupiedSeats = new Set(
+    bookings
       .filter((booking) => booking.schedule.id === payload.schedule.id && booking.status === 'dibayar')
       .flatMap((booking) => booking.seats),
-  ])
+  )
   const conflictingSeat = payload.seats.find((seat) => occupiedSeats.has(seat))
   if (conflictingSeat) throw new Error(`Kursi ${conflictingSeat} sudah terisi. Silakan pilih kursi lain.`)
 
@@ -187,12 +185,11 @@ export const getBookedSeats = async (scheduleId) => {
     )
   }
   return mockDelay([
-    ...new Set([
-      ...(initialBookedSeats[scheduleId] || []),
-      ...readBookings()
+    ...new Set(
+      readBookings()
         .filter((booking) => booking.schedule.id === scheduleId && booking.status === 'dibayar')
         .flatMap((booking) => booking.seats),
-    ]),
+    ),
   ])
 }
 

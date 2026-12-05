@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { createMoviePosterPlaceholder } from '../data/mockData'
+import { createMoviePosterPlaceholder } from '../utils/posterPlaceholder'
 import { Card } from './UI'
 
 export function MovieCard({ movie }) {

@@ -1,10 +1,8 @@
-import { users as mockUsers } from '../data/mockData.js'
 import api, { getResponseData, mockDelay, USE_MOCK } from './api.js'
 
 const ACCOUNT_KEY = 'bioskoin_accounts'
 
 const defaultAccounts = [
-  ...mockUsers,
   { id: 'mock-customer', name: 'Pelanggan BIOSKOIN', email: 'pelanggan@mail.com', password: '123456', role: 'pelanggan', points: 12500 },
   { id: 'mock-admin', name: 'Administrator BIOSKOIN', email: 'admin@mail.com', password: '123456', role: 'admin', points: 0 },
 ]

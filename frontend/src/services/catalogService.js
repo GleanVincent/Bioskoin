@@ -1,4 +1,4 @@
-import { cinemas, getShowingDates, movies, promos, schedules, studios } from '../data/mockData.js'
+import { getShowingDates } from '../utils/bookingRules.js'
 import api, { createMockResourceService, getResponseData, USE_MOCK } from './api.js'
 
 const TMDB_BASE = 'https://api.themoviedb.org/3'
@@ -18,11 +18,11 @@ const makeCrud = (endpoint, storageKey, idPrefix, initialData) => {
   }
 }
 
-const movieCrud = makeCrud('/movies', 'bioskoin_admin_movies', 'movie', movies)
-const cinemaCrud = makeCrud('/cinemas', 'bioskoin_admin_cinemas', 'cinema', cinemas)
-const studioCrud = makeCrud('/studios', 'bioskoin_admin_studios', 'studio', studios)
-const scheduleCrud = makeCrud('/schedules', 'bioskoin_admin_schedules', 'schedule', schedules)
-const promoCrud = makeCrud('/promos', 'bioskoin_admin_promos', 'promo', promos)
+const movieCrud = makeCrud('/movies', 'bioskoin_admin_movies', 'movie', [])
+const cinemaCrud = makeCrud('/cinemas', 'bioskoin_admin_cinemas', 'cinema', [])
+const studioCrud = makeCrud('/studios', 'bioskoin_admin_studios', 'studio', [])
+const scheduleCrud = makeCrud('/schedules', 'bioskoin_admin_schedules', 'schedule', [])
+const promoCrud = makeCrud('/promos', 'bioskoin_admin_promos', 'promo', [])
 
 // --- TMDB Helpers ---
 let genreCache = null
@@ -124,7 +124,7 @@ export const getMovies = async (params = {}) => {
       const tmdbMovies = await fetchTmdbList('now_playing', '/movie/now_playing', 'now_playing')
       return applyAdminMovieEdits(tmdbMovies)
     } catch {
-      // fallback ke mockData jika offline
+      // fallback ke data lokal jika offline
     }
   }
   return movieCrud.list()

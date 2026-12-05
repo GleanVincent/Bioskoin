@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, Modal, Spinner } from '../components/UI'
-import { createMoviePosterPlaceholder } from '../data/mockData'
+import { createMoviePosterPlaceholder } from '../utils/posterPlaceholder'
 import { getMovieById } from '../services/catalogService'
 import { isMovieCurrentlyShowing } from '../utils/bookingRules'
 

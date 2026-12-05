@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, Modal, Spinner } from '../components/UI'
 import { useBooking } from '../context/hooks'
-import { createMoviePosterPlaceholder } from '../data/mockData'
+import { createMoviePosterPlaceholder } from '../utils/posterPlaceholder'
 import { getBookedSeats } from '../services/bookingService'
 import {
   getCinemaById,

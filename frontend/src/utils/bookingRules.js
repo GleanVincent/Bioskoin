@@ -28,6 +28,13 @@ export const localDateKey = (date = new Date()) => {
   return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`
 }
 
+export const getShowingDates = (start = new Date()) =>
+  Array.from({ length: 5 }, (_, index) => {
+    const date = new Date(start)
+    date.setDate(date.getDate() + index)
+    return localDateKey(date)
+  })
+
 export const isMovieCurrentlyShowing = (movie, now = new Date()) => {
   if (!movie || movie.status === 'nonaktif') return false
   if (!movie.showUntil) return true
